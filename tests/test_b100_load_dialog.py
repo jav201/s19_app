@@ -587,6 +587,32 @@ def test_tc_b100_40_project_choice_opens_the_load_result_panel(tmp_path: Path) -
     assert any("Loaded project 'ab'" in m for m in messages), messages
 
 
+def test_project_load_fast_modal_dismiss_clears_busy(tmp_path: Path) -> None:
+    """Regression: dismissing LoadResultScreen immediately on Esc must never
+    strand 'project_load' in app._busy.runs (previously call_after_refresh
+    forwarded end_busy onto the transient modal screen and lost it on pop)."""
+    base = tmp_path / "app"
+    _project(base, "ab", {"a.s19": _s19()})
+
+    async def scenario(app, pilot, log):
+        mark = len(log.messages)
+        app._handle_load_dialog(LC("project", "ab"))
+        await ld.wait_for(
+            pilot, lambda: len(app.screen.query("#result_ok")) > 0, "the Load-result panel"
+        )
+        # Immediate Esc dismissal before any extra refresh ticks.
+        await pilot.press("escape")
+        await ld.wait_for(
+            pilot, lambda: len(app.screen.query("#result_ok")) == 0, "the Load-result panel to close"
+        )
+        return app.current_project, dict(app._busy.runs), log.since(mark)
+
+    project, busy_runs, messages = _run(base, scenario)
+    assert project == "ab"
+    assert busy_runs == {}, busy_runs
+    assert any("Loaded project 'ab'" in m for m in messages), messages
+
+
 def test_tc_b100_40_workarea_data_choice_loads_in_place_with_no_copy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

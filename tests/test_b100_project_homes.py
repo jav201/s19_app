@@ -1460,11 +1460,7 @@ async def _at_open_project(pilot, app, name: str) -> None:
         lambda: not is_load_dialog(app.screen),
         "the Load dialog to close",
     )
-    for _ in range(60):
-        if len(app.screen.query(LOAD_RESULT_CLOSE)) > 0:
-            await projects.dismiss_load_result_panel(pilot, app)
-            break
-        await pilot.pause()
+    await projects.dismiss_load_result_panel(pilot, app)
 
 
 async def _at_listed_projects(pilot, app) -> list:

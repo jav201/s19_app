@@ -121,10 +121,7 @@ _ENGINE_PATHS: list[str] = [
     "s19_app/core.py",
     "s19_app/hexfile.py",
     "s19_app/range_index.py",
-    # ``s19_app/validation`` is UNFROZEN for Audit v2 (per-severity overlap caps
-    # eliminating ERROR starvation, untruncated accounting, 5-domain gates,
-    # A2L semantic verifiers, and A2L x S19/HEX content-aware forensics).
-    # Re-freeze in a follow-up chore PR post-merge per CLAUDE.md convention.
+    "s19_app/validation",
     # ``s19_app/tui/a2l.py`` is UNFROZEN for batch-103 Inc 11 (the A2L reader
     # rewrite: comments, quoted strings, line ends, one-line IF_DATA,
     # INSTANCE/BLOB). It leaves this guard set for the increment and is
