@@ -23,7 +23,7 @@
 2. **Calibration Patching & CDFX Exchange** — edit scalar, array, curve, and 2D map parameters with live A2L limit checks, import ASAM **CDF 2.0 / 2.1 (`.cdfx`)** files, export calibration-consistent v2.0 change-set JSON, and write verified patched images.
 3. **Relocation-Aware Comparison & Repeatable Flows** — compare firmware images, A2L files, MAC maps, and full calibration sets across relocated addresses, generate self-contained HTML engineering dossiers, and run multi-step calibration flows across variants.
 
-No GUI, no daemon, no network calls, and no external services. Everything runs locally against files on disk on **Windows** and **Linux / POSIX** (XDG state/cache paths, native folder openers, clipboard integration, and 1-cell terminal glyphs). Distribution name `s19tool`; the installed terminal command is `s19tui`.
+No GUI, no daemon, no network calls, and no external services. Everything runs locally against files on disk on **Windows** and **Linux / POSIX** (XDG state/cache paths, native folder openers, clipboard integration, and 1-cell terminal glyphs). Distribution name `s19tool`; the installed terminal commands are `s19tui` (interactive TUI) and `s19` (headless CLI).
 
 > **Writing convention:** Procedures in this document follow **ASD-STE100** structural rules (active voice, short imperative steps, one term per concept) while retaining standard embedded and CLI technical terms (`S-record`, `A2L`, `MAC`, `CDFX`, `CRC`, `endianness`, `TUI`, `CLI`).
 
@@ -362,31 +362,47 @@ s19_app/
 
 ---
 
-## Legacy Module-Only CLI
+## Headless CLI (`s19`)
 
-> **Not the primary interface.** `s19tui` is the supported product surface. There is **no `s19tool` console script** in `pyproject.toml`; the legacy CLI runs only as a Python module (`python -m s19_app.cli <subcommand> <file>`) and is slated for removal.
-
-<details>
-<summary>Module-only CLI subcommands and known rough edges</summary>
+Use `s19` (or `python -m s19_app.cli`) for scriptable CI checks, integrity audits, binary/calibration comparisons, CDFX exports, and unattended flow execution. Use `s19tui` for the interactive terminal workbench.
 
 ```bash
-python -m s19_app.cli info   examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli verify examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli layout examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli dump   examples/case_01_basic_valid/firmware.s19 --start 0x80000000 --length 48
-python -m s19_app.cli patch-hex examples/case_02_gaps_and_patch_targets/firmware.s19 \
-    --addr 0x80010080 --bytes "DE AD BE EF" --save-as modified.s19
+# Check tool version and verify S19 or Intel HEX firmware records
+s19 version
+s19 verify examples/case_01_basic_valid/firmware.s19 --strict
+
+# Run cross-artefact integrity Audit v2 with MD/HTML report output
+s19 audit --fw examples/case_01_basic_valid/firmware.s19 \
+    --a2l examples/case_01_basic_valid/firmware.a2l \
+    --mac examples/case_01_basic_valid/firmware.mac \
+    --out audit-report.html --format html
+
+# Compare two firmware images (exit code 2 with --fail-on-diff) and export MD/HTML diff reports
+s19 diff examples/case_01_basic_valid/firmware.s19 examples/case_07_stress_smoke/firmware.s19 \
+    --a2l examples/case_01_basic_valid/firmware.a2l --out diff-report --format both
+
+# Reconcile an ASAM .cdfx file against A2L/firmware and export v2.0 Patch JSON
+s19 cdfx-export changes.cdfx --a2l examples/case_01_basic_valid/firmware.a2l \
+    --image examples/case_01_basic_valid/firmware.s19 --out cdfx_patch.json
+
+# Compare two full calibration sets (firmware + A2L + optional MAC) and export deltas
+s19 compare-cal \
+    --a-image examples/case_01_basic_valid/firmware.s19 --a-a2l examples/case_01_basic_valid/firmware.a2l \
+    --b-image examples/case_07_stress_smoke/firmware.s19 --b-a2l examples/case_07_stress_smoke/firmware.a2l \
+    --out full-cal-report --format both --export-patch cal_deltas.json --fail-on-diff
+
+# Execute a saved calibration flow inside its project workarea
+s19 flow-run my_flow.json --project-dir .s19tool/workarea/demo --report flow-report.html
+
+# Low-level S19 memory inspection and raw byte patching
+s19 info examples/case_01_basic_valid/firmware.s19
+s19 dump examples/case_01_basic_valid/firmware.s19 --start 0x80000000 --length 48
 ```
 
-Subcommands: `info`, `layout`, `ranges`, `gaps`, `version`, `verify`, `update-checksums`, `dump`, `dump-by-range`, `dump-all`, `patch-str`, `patch-hex`, `save`.
+Headless subcommands: `info`, `layout`, `ranges`, `gaps`, `version`, `verify`, `audit`, `diff`, `cdfx-export`, `flow-run`, `compare-cal`, `update-checksums`, `dump`, `dump-by-range`, `dump-all`, `patch-str`, `patch-hex`, `save`.
 
-Known rough edges of the legacy CLI (not TUI defects):
-- No `s19tool` console script — run via `python -m s19_app.cli`.
-- `verify` writes UTF-8 status glyphs; set `PYTHONIOENCODING=utf-8` on legacy Windows `cp1252` consoles.
-- `dump` at an unmapped address prints blank rows — check `ranges` first.
-- `dump-by-range --output` writes ANSI colour escapes into the file.
-
-</details>
+- Set `PYTHONIOENCODING=utf-8` on legacy Windows `cp1252` consoles when printing UTF-8 status symbols.
+- Run `s19 ranges <file>` before `s19 dump` when mapped memory offsets are unknown.
 
 ---
 
