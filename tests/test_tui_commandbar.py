@@ -822,6 +822,35 @@ def _b78_mentions_path(segment: str, tainted: set[str]) -> bool:
     return any(re.search(rf"\b{re.escape(name)}\b", segment) for name in tainted)
 
 
+_B78_LINE_SPLIT_RE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)")
+
+
+def _b78_split_line_bytes(source: str) -> list[bytes]:
+    """Split ``source`` into UTF-8 byte slices per line (matching AST byte offsets)."""
+    data = source.encode("utf-8")
+    lines = _B78_LINE_SPLIT_RE.findall(data)
+    consumed = sum(len(part) for part in lines)
+    if consumed < len(data):
+        lines.append(data[consumed:])
+    return lines
+
+
+def _b78_fast_segment(line_bytes: list[bytes], node: ast.AST) -> str:
+    """O(1) replacement for ``ast.get_source_segment`` over pre-split line bytes."""
+    lineno = getattr(node, "lineno", None)
+    end_lineno = getattr(node, "end_lineno", None)
+    col = getattr(node, "col_offset", None)
+    end_col = getattr(node, "end_col_offset", None)
+    if lineno is None or end_lineno is None or col is None or end_col is None:
+        return ""
+    s_idx = lineno - 1
+    e_idx = end_lineno - 1
+    if s_idx == e_idx:
+        return line_bytes[s_idx][col:end_col].decode("utf-8", errors="replace")
+    parts = [line_bytes[s_idx][col:], *line_bytes[s_idx + 1 : e_idx], line_bytes[e_idx][:end_col]]
+    return b"".join(parts).decode("utf-8", errors="replace")
+
+
 def _b78_write_offenders(source: str) -> list[tuple[int, str]]:
     """Every call in ``source`` not provably incapable of writing an artifact.
 
@@ -830,44 +859,50 @@ def _b78_write_offenders(source: str) -> list[tuple[int, str]]:
     ARGUMENT: ``json.dump(rows, open(path, "w"))`` and ``shutil.copy(src, path)``.
     """
     tree = ast.parse(source)
+    line_bytes = _b78_split_line_bytes(source)
+
+    # Pre-extract path-shaped assignments and call nodes in one AST walk so
+    # fixed-point propagation does not re-walk the tree or re-split the source.
+    path_assigns: list[tuple[list[str], str]] = []
+    call_nodes: list[ast.Call] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            call_nodes.append(node)
+            continue
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if value is None:
+            continue
+        path_shaped = isinstance(value, (ast.Name, ast.Attribute)) or (
+            isinstance(value, ast.BinOp) and isinstance(value.op, ast.Div)
+        )
+        if not path_shaped:
+            continue
+        target_names = [t.id for t in targets if isinstance(t, ast.Name)]
+        if target_names:
+            path_assigns.append((target_names, _b78_fast_segment(line_bytes, value)))
 
     # One level of local aliasing, iterated to a fixed point, so
-    # `p = _B78_ARTIFACT_DIR / n; p.write_text(...)` is still caught. Only
-    # PATH-SHAPED values propagate (a `/` join, or a bare name/attribute):
-    # tainting a call's RESULT would tag `read_bytes()` output as a path and
-    # drown the census in noise. Taint is module-scoped, so a name collision
-    # yields a FALSE POSITIVE — a red test — never a false negative.
+    # `p = _B78_ARTIFACT_DIR / n; p.write_text(...)` is still caught.
     tainted: set[str] = set()
     changed = True
     while changed:
         changed = False
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Assign):
-                targets, value = node.targets, node.value
-            elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
-                targets, value = [node.target], node.value
-            else:
-                continue
-            if value is None:
-                continue
-            path_shaped = isinstance(value, (ast.Name, ast.Attribute)) or (
-                isinstance(value, ast.BinOp) and isinstance(value.op, ast.Div)
-            )
-            if not path_shaped:
-                continue
-            segment = ast.get_source_segment(source, value) or ""
+        for target_names, segment in path_assigns:
             if not _b78_mentions_path(segment, tainted):
                 continue
-            for target in targets:
-                if isinstance(target, ast.Name) and target.id not in tainted:
-                    tainted.add(target.id)
+            for name in target_names:
+                if name not in tainted:
+                    tainted.add(name)
                     changed = True
 
     offenders: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        if not _b78_mentions_path(ast.get_source_segment(source, node) or "", tainted):
+    for node in call_nodes:
+        if not _b78_mentions_path(_b78_fast_segment(line_bytes, node), tainted):
             continue
         func = node.func
         if isinstance(func, ast.Attribute):
@@ -875,7 +910,7 @@ def _b78_write_offenders(source: str) -> list[tuple[int, str]]:
         elif isinstance(func, ast.Name):
             name = func.id
         else:
-            name = ast.get_source_segment(source, func) or "<expr>"
+            name = _b78_fast_segment(line_bytes, func) or "<expr>"
         if name not in _B78_NON_WRITING_CALLS:
             offenders.append((node.lineno, name))
     return offenders
