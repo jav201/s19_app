@@ -248,6 +248,79 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Reject export if any selected item carries A2L limit warnings",
     )
+
+    # flow-run (headless saved Flow execution + optional MD/HTML flow report)
+    flow_parser = subparsers.add_parser(
+        "flow-run",
+        help="Execute a saved flows/<name>.json workflow headlessly inside a project directory",
+    )
+    flow_parser.add_argument("flow", help="Path to saved flow JSON file")
+    flow_parser.add_argument(
+        "--project-dir",
+        required=True,
+        help="Project workarea directory resolving flow block references and outputs",
+    )
+    flow_parser.add_argument("--a2l", default=None, help="Optional project .a2l file")
+    flow_parser.add_argument("--mac", default=None, help="Optional project .mac file")
+    flow_parser.add_argument("--report", default=None, help="Optional output report path (or stem/dir)")
+    flow_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Flow report format when --report is given (default: html)",
+    )
+    flow_parser.add_argument(
+        "--strict",
+        action="store_true",
+        default=False,
+        help="Exit with code 3 if the flow completes with advisory issues",
+    )
+
+    # compare-cal (Full Calibration Set Compare: S19/HEX + A2L [+ MAC])
+    cal_parser = subparsers.add_parser(
+        "compare-cal",
+        help="Compare two full calibration sets (firmware + A2L [+ MAC]) and optionally export deltas",
+    )
+    cal_parser.add_argument("--a-image", required=True, help="Set A firmware image (.s19 / .hex)")
+    cal_parser.add_argument("--a-a2l", required=True, help="Set A ASAM .a2l file")
+    cal_parser.add_argument("--a-mac", default=None, help="Optional Set A .mac file")
+    cal_parser.add_argument("--a-label", default="", help="Optional Set A label")
+    cal_parser.add_argument("--b-image", required=True, help="Set B firmware image (.s19 / .hex)")
+    cal_parser.add_argument("--b-a2l", required=True, help="Set B ASAM .a2l file")
+    cal_parser.add_argument("--b-mac", default=None, help="Optional Set B .mac file")
+    cal_parser.add_argument("--b-label", default="", help="Optional Set B label")
+    cal_parser.add_argument("--out", default=None, help="Optional report output path (or stem/dir)")
+    cal_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Calibration report format when --out is given (default: html)",
+    )
+    cal_parser.add_argument(
+        "--export-patch",
+        default=None,
+        help="Optional v2.0 Patch JSON output path for changed calibration symbols",
+    )
+    cal_parser.add_argument(
+        "--direction",
+        choices=("a_to_b", "b_to_a"),
+        default="a_to_b",
+        help="Patch export direction (default: a_to_b)",
+    )
+    cal_parser.add_argument(
+        "--addressing",
+        choices=("symbol", "address"),
+        default="symbol",
+        help="Exported Patch JSON addressing mode (default: symbol)",
+    )
+    cal_parser.add_argument(
+        "--fail-on-diff",
+        action="store_true",
+        default=False,
+        help="Exit with code 2 when any calibration symbol or binary byte differs",
+    )
     return parser
 
 
@@ -848,6 +921,14 @@ def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         from .cli_workflows import run_cdfx_export_command
 
         return run_cdfx_export_command(args, console=console)
+    if args.command == "flow-run":
+        from .cli_workflows import run_flow_command
+
+        return run_flow_command(args, console=console)
+    if args.command == "compare-cal":
+        from .cli_workflows import run_compare_cal_command
+
+        return run_compare_cal_command(args, console=console)
 
     s19 = _load_s19(args.file)
 
