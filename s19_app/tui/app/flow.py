@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 import stat
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 from textual.css.query import NoMatches
 from ...utils import safe_text
 from ..screens import (
@@ -26,6 +26,9 @@ from ..flow_screens import (
 )
 from ..workspace import WORKAREA_PATCHES, WorkareaContainmentError, list_workarea_files
 from . import deps
+
+if TYPE_CHECKING:
+    from ..services.flow_model import FlowBlock
 
 
 class FlowMixin:

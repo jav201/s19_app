@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ...compare import ComparisonResult, ImageRef, diff_mem_maps
 from ...core import S19File, S19_INTEGRITY_NOTICE_CODES, load_notice_code
@@ -56,6 +56,9 @@ from ..changes import (
 from ..changes.check import run_check_document
 from ..changes.io import parse_change_document
 from ..changes.model import DISPOSITION_APPLIED, DISPOSITION_BLOCKED
+
+if TYPE_CHECKING:
+    from ..changes.model import ChangeDocument
 from ..changes.verify import STATUS_VERIFIED, verify_written_image
 from ..a2l_parse import parse_a2l_file
 from .a2l_service import enrich_tags_and_render
