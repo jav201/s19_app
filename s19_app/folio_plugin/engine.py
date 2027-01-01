@@ -1812,7 +1812,6 @@ def _iter_glob_matches(
     last_seg = core[-1]
     last_len = len(last_seg)
     min_prefix_len = sum(len(s) for s in core[:-1])
-    max_prefix_span = min_prefix_len + (core_count - 1) * MAX_GLOB_WILDCARD_SPAN
 
     for prun in printable_runs:
         text = prun.lower

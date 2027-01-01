@@ -2893,17 +2893,17 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         elif isinstance(block, WriteOutBlock):
             candidate["output_name"] = text("#flow_edit_ref")
         elif isinstance(block, A2BBlock):
-            for field, input_id in (
+            for field_name, input_id in (
                 ("image_a", "#flow_edit_ref_a"),
                 ("image_b", "#flow_edit_ref_b"),
             ):
                 binding = parse_a2b_binding(text(input_id))
                 if binding is None:
                     return None, (
-                        f"Edit refused: {field} must be a file name or #<n> "
+                        f"Edit refused: {field_name} must be a file name or #<n> "
                         "(a flow output)."
                     )
-                candidate[field] = {"source": binding.source, "ref": binding.ref}
+                candidate[field_name] = {"source": binding.source, "ref": binding.ref}
         elif isinstance(block, ExternalStepBlock):
             candidate["mode"] = str(
                 self.query_one("#flow_edit_ext_mode", Select).value
@@ -2941,14 +2941,14 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             candidate = fps.flow_to_dict(
                 Flow(name="block-edit", blocks=[edited_rb])
             )["blocks"][0]
-        for field in _EDIT_PATH_FIELDS.get(block.kind, ()):
-            value = candidate.get(field)
+        for edit_field in _EDIT_PATH_FIELDS.get(block.kind, ()):
+            value = candidate.get(edit_field)
             if isinstance(value, dict):
                 value = value.get("ref", "")
             if isinstance(value, str) and "\x00" in value:
                 return None, (
                     f"Edit refused: [{fps.FLOW_UNSAFE_REF}] "
-                    f"{self._kind_title()} {field} holds a NUL character "
+                    f"{self._kind_title()} {edit_field} holds a NUL character "
                     "- not a path"
                 )
         return candidate, None
