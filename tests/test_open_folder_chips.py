@@ -620,6 +620,12 @@ def test_tc705_seam_popen_argv_list_per_platform_arm(
         assert streams == dict.fromkeys(streams, fos.subprocess.DEVNULL), (
             f"{platform}: the three streams are the null device (R-CHIP-001.21); got {popen_kwargs}"
         )
+        if platform == "win32":
+            assert not popen_kwargs[0].get("start_new_session"), popen_kwargs
+        else:
+            assert popen_kwargs[0].get("start_new_session") is True, (
+                f"{platform}: POSIX opener must detach session (inc-3 F-14); got {popen_kwargs}"
+            )
 
 
 def test_tc705_seam_failure_lands_on_status_line_no_escape(
@@ -669,3 +675,40 @@ def test_tc705_workarea_open_rides_the_same_seam(
     assert status.startswith("Opened workarea: "), (
         "the shipped o-key status confirmation is byte-identical"
     )
+
+
+def test_inc3_f4_open_screen_folder_keyboard_route(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Inc-3 F-4: the palette command ``Open screen folder`` opens each chip
+    window's folder target via keyboard without requiring a mouse click on ``#n1_folder``,
+    and reports a clear status on screens without a folder shortcut."""
+    spy = SeamSpy(monkeypatch)
+    common_patches = tmp_path / WORKAREA_DIRNAME / "workarea" / "patches"
+    common_templates = tmp_path / WORKAREA_DIRNAME / "templates"
+
+    async def _drive() -> tuple[list[tuple[Path, str]], str]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 36)) as pilot:
+            await _pilot_pause(pilot)
+            app.action_show_screen("workspace")
+            await _pilot_pause(pilot)
+            app.action_open_screen_folder()
+            await _pilot_pause(pilot)
+            ws_status = app.log_lines[-1]
+
+            for screen_key in ("patch", "checks", "check_editor", "crc_designer"):
+                app.action_show_screen(screen_key)
+                await _pilot_pause(pilot)
+                app.action_open_screen_folder()
+                await _pilot_pause(pilot)
+            return list(spy.calls), ws_status
+
+    calls, ws_status = asyncio.run(_drive())
+    assert "no folder shortcut" in ws_status, ws_status
+    assert [p for p, _ in calls] == [
+        common_patches,
+        common_patches,
+        common_patches,
+        common_templates,
+    ], calls

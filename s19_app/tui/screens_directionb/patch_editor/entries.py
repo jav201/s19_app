@@ -1,7 +1,7 @@
 """s19_app.tui.screens_directionb.patch_editor.entries - EntriesMixin (methods moved verbatim from patch_editor.py at 2dbd7d5a)."""
 from __future__ import annotations
 
-from typing import Mapping, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Mapping, Optional, Sequence, Union
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -11,6 +11,9 @@ from ...os_clipboard_input import OsClipboardInput
 from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, format_raw_entry_reload
 from .layout import RawTargetPane
 from .shared import _Unset, _UNSET, CARD_NO_ENTRIES, BeforeAfterCard, patch_layout
+
+if TYPE_CHECKING:
+    from ..shared import PatchDocumentView
 
 
 class EntriesMixin:

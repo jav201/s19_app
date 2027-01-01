@@ -3572,14 +3572,12 @@ def generate_project_report_html(
     # 4. Per-variant sections (balanced <section id="variants"> open/close guaranteed)
     notes: List[Tuple[int, str]] = []
     variants_open_batch = ['<section id="variants"><h2>Variants</h2>']
-    variants_opened = False
     if not variant_results:
         empty_v = [*variants_open_batch, '<p class="muted">No variant results.</p>', "</section>"]
         if put_chunk(body_chunks, empty_v, "Variants"):
             admitted_toc.append(("variants", "Variants"))
     else:
         if put_chunk(body_chunks, variants_open_batch, "Variants"):
-            variants_opened = True
             admitted_toc.append(("variants", "Variants"))
             for v_idx, res in enumerate(variant_results):
                 vid_esc = escape_html(res.variant_id, limit=REPORT_CELL_CHARS)

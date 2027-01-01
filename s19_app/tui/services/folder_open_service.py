@@ -194,11 +194,17 @@ def open_folder_in_file_manager(
             - s19_app.tui.app.S19TuiApp.action_open_workarea (the o-key)
     """
     try:
+        popen_kwargs: dict[str, object] = {
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if not sys.platform.startswith("win"):
+            # Detach POSIX session/pgrp so terminal SIGHUP does not kill the file manager (inc-3 F-14).
+            popen_kwargs["start_new_session"] = True
         subprocess.Popen(
             [folder_opener_for_platform(), str(path)],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            **popen_kwargs,
         )
     except Exception as exc:
         if set_status is not None:
@@ -470,7 +476,11 @@ def create_chip_home(
         raise ValueError("the session folder is the project and is never created")
     subdir, common_home = _family_homes(family, workarea, base_dir)
     home = scoped_home(project_dir, subdir, common_home)
-    if not home.exists():
+    try:
+        home_exists = home.exists()
+    except OSError:
+        home_exists = False
+    if not home_exists:
         # scoped_home's no-project limb is create-nothing by design (the
         # COMMON homes are live libraries — creating one is this offer's
         # whole point, and it is the operator's own workspace).

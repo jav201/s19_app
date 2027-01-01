@@ -147,7 +147,7 @@ def _parse_numeric_values(values: Sequence[Any]) -> List[float]:
             num = float(str(tok).strip())
         except (TypeError, ValueError):
             continue
-        if num == num and num not in (float("inf"), float("-inf")):
+        if math.isfinite(num):
             parsed.append(num)
     return parsed
 

@@ -233,7 +233,17 @@ class ProjectsMixin:
             self.set_status(f"Variant not found: {painted_names([variant_id])}")
             self.logger.warning("Variant not found in set: %s", variant_id)
             return
-        if not descriptor.path.exists():
+        try:
+            variant_exists = descriptor.path.exists()
+        except OSError as exc:
+            self.set_status(
+                f"Variant file unreadable: {painted_names([descriptor.path.name])}"
+            )
+            self.logger.warning(
+                "Variant file stat failed on disk: %s (%s)", descriptor.path, exc
+            )
+            return
+        if not variant_exists:
             self.set_status(
                 f"Variant file missing: {painted_names([descriptor.path.name])}"
             )

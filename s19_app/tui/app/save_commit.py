@@ -306,10 +306,10 @@ class SaveCommitMixin:
                     "saving; check the project folders."
                 ).plain
             )
-        for copy, previous_bytes in kept_copies:
+        for kept_copy, previous_bytes in kept_copies:
             try:
                 restored = (
-                    copy.with_name(PROJECT_MANIFEST_NAME).read_bytes() == previous_bytes
+                    kept_copy.with_name(PROJECT_MANIFEST_NAME).read_bytes() == previous_bytes
                 )
             except OSError:
                 restored = False
@@ -317,13 +317,13 @@ class SaveCommitMixin:
                 notes.append(
                     safe_text(
                         f"{PROJECT_MANIFEST_NAME} could not be restored; its previous "
-                        f"content is kept as {copy.name} in {copy.parent} - rename it "
+                        f"content is kept as {kept_copy.name} in {kept_copy.parent} - rename it "
                         f"to {PROJECT_MANIFEST_NAME}"
                     ).plain
                 )
                 continue
             try:
-                copy.unlink()
+                kept_copy.unlink()
             except OSError:
                 pass  # the rollback must never raise
         # The folders THIS save created go deepest first, each removed
@@ -621,7 +621,7 @@ class SaveCommitMixin:
         try:
             try:
                 outcome = self._save_project_files(request)
-            except Exception as exc:  # noqa: BLE001 - a failure before the rollback try
+            except Exception:  # noqa: BLE001 - a failure before the rollback try
                 self.logger.exception("Project save failed outside the rollback.")
                 message = (
                     "Project NOT saved: could not save — an unexpected error "
@@ -746,11 +746,15 @@ class SaveCommitMixin:
                     )
                     landed_doc: list[PlacementResult] = []
 
-                    def _place_doc(staged: Path, destination: Path) -> Path:
+                    def _place_doc(
+                        staged: Path,
+                        destination: Path,
+                        _landed: list[PlacementResult] = landed_doc,
+                    ) -> Path:
                         placed = deps.place_into_workarea(
                             staged, destination, workarea_root=workarea
                         )
-                        landed_doc.append(placed)
+                        _landed.append(placed)
                         if not placed.reused:
                             placed_files.append(placed.path)
                         tick()
@@ -796,8 +800,11 @@ class SaveCommitMixin:
                 elif row.role == "image" and prepared.image_step.emit:
                     landed: list[PlacementResult] = []
 
-                    def _emit_landed(placed: PlacementResult) -> None:
-                        landed.append(placed)
+                    def _emit_landed(
+                        placed: PlacementResult,
+                        _landed: list[PlacementResult] = landed,
+                    ) -> None:
+                        _landed.append(placed)
                         if not placed.reused:
                             placed_files.append(placed.path)
                         tick()

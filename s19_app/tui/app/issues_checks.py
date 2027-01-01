@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 from textual.containers import ScrollableContainer
 from textual.widgets import Button, Static
 from rich.text import Text
@@ -25,6 +25,9 @@ from ...render.hexview import adaptive_peek_bytes_per_row
 from ...validation import ValidationIssue, ValidationSeverity
 from ..a2l_definition import release_in_slices
 from . import deps
+
+if TYPE_CHECKING:
+    from ..checks_view import CheckRow
 
 
 #: Display rank for the Issues-list sort (R-TUI-042b.5): ERROR → WARNING →

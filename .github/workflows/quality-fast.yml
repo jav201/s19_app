@@ -1,0 +1,40 @@
+name: quality-fast
+
+on:
+  pull_request:
+    branches:
+      - main
+      - main-tui
+  push:
+    branches:
+      - main
+      - main-tui
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff-lint:
+    name: ruff-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: python -m pip install --upgrade "ruff>=0.8,<1"
+
+      - name: Check high-signal lint rules on s19_app
+        run: ruff check s19_app

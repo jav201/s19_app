@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
@@ -12,6 +12,9 @@ from textual.widgets import Static
 from ..services.entropy_service import EntropyWindow
 from ...utils import safe_text
 from .shared import (_RULER_LABEL_WIDTH, _RULER_TICK_PITCH)
+
+if TYPE_CHECKING:
+    from ...validation.model import ValidationIssue
 
 
 #: Columns an unmapped gap folds to, independent of its byte size and of the

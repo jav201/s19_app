@@ -595,6 +595,8 @@ def test_r_u1_14_deduped_palette_labels_and_compare_hub_entries(
         # R-CHIP-001.20 (CI-green inc-3): `Open project folder`, a live-only
         # delta; the frozen artifact is not regenerated.
         "open_project_folder",
+        # inc-3 F-4: keyboard palette route for `#n1_folder` chip windows.
+        "open_screen_folder",
     }
     # each live-only delta is a palette member, so a delta dropped from the
     # palette is reported instead of being filtered out unseen

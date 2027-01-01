@@ -299,7 +299,7 @@ def _text_editable(definition: Definition) -> bool:
 
 def short_number(x: float) -> str:
     """|x| < 1000: one decimal, a trailing .0 dropped; else 3 significant digits + k/M/G."""
-    if x != x or x in (float("inf"), float("-inf")):
+    if not isfinite(x):
         return str(x)
     if abs(x) < 1000:
         r = round(x, 1)

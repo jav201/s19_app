@@ -143,7 +143,7 @@ class BenchState:
     labels: tuple[tuple[str, ...], tuple[str, ...]] | None = None
     status: str | None = None
     refusal: Refusal | None = None
-    staged_delta: tuple[BenchValues, BenchValues, float | None] | None = field(default=None, compare=False, repr=False)
+    staged_delta: tuple[BenchValues, BenchValues, float | None, int] | tuple[BenchValues, BenchValues, float | None] | None = field(default=None, compare=False, repr=False)
 
 
 def bench_grid(definition: Definition) -> Grid:
@@ -597,8 +597,7 @@ def summary_strip(values: BenchValues, grid: Grid, width: int) -> Text:
 
 
 def _max_delta(values: BenchValues, edit: Mapping[Position, str], grid: Grid) -> float | None:
-    """The largest |shown - current| over the edit cells whose current value is
-    finite and whose edit text parses as a float; None with no such pair."""
+    """The largest finite |shown - current| over edited finite cells; None on no pair or overflow."""
     best: float | None = None
     for position, text in edit.items():
         index = _element_index(grid, position)
@@ -609,28 +608,70 @@ def _max_delta(values: BenchValues, edit: Mapping[Position, str], grid: Grid) ->
             shown = float(text)
         except (TypeError, ValueError):
             continue
+        if not math.isfinite(shown):
+            continue
         delta = abs(shown - current)
+        if not math.isfinite(delta):
+            return None
         if best is None or delta > best:
             best = delta
     return best
 
 
+def _bench_numbers_differ(current: float, new: float) -> bool:
+    """Return True when two decoded numbers differ (NaN equals NaN, zero sign counts)."""
+    if math.isnan(current) and math.isnan(new):
+        return False
+    return current != new or math.copysign(1.0, current) != math.copysign(1.0, new)
+
+
+def staged_change_summary(values: BenchValues, staged: BenchValues) -> tuple[int, float | None]:
+    """Compute ``(changed_cells, max_finite_delta)`` between image and staged values (``n/a`` on overflow)."""
+    if staged is values or (
+        staged.numbers.tobytes() == values.numbers.tobytes() and staged.texts == values.texts
+    ):
+        return 0, None
+    count, best, overflowed = 0, None, False
+    has_texts = values.texts is not None or staged.texts is not None
+    v_texts = values.texts
+    s_texts = staged.texts
+    for index, (current, new) in enumerate(zip(values.numbers, staged.numbers)):
+        text_differs = has_texts and (
+            (v_texts[index] if v_texts is not None and index < len(v_texts) else "")
+            != (s_texts[index] if s_texts is not None and index < len(s_texts) else "")
+        )
+        if not _bench_numbers_differ(current, new) and not text_differs:
+            continue
+        count += 1
+        if math.isfinite(current) and math.isfinite(new):
+            gap = abs(new - current)
+            if not math.isfinite(gap):
+                overflowed = True
+            elif best is None or gap > best:
+                best = gap
+    return count, None if overflowed else best
+
+
 def _max_staged_delta(values: BenchValues, staged: BenchValues) -> float | None:
-    """The largest |staged - current| over all finite pairs; None with none."""
+    """The largest finite |staged - current| over all finite pairs; None with none or overflow."""
     best: float | None = None
     for current, staged_value in zip(values.numbers, staged.numbers):
         if not (math.isfinite(current) and math.isfinite(staged_value)):
             continue
         delta = abs(staged_value - current)
+        if not math.isfinite(delta):
+            return None
         if best is None or delta > best:
             best = delta
     return best
 
 
-def staged_delta(values: BenchValues, staged: BenchValues) -> tuple[BenchValues, BenchValues, float | None]:
-    """``BenchState.staged_delta``: computed by the bench worker, used by the Δ cell while the state's ``values``
-    and ``staged`` are these same objects."""
-    return values, staged, _max_staged_delta(values, staged)
+def staged_delta(
+    values: BenchValues, staged: BenchValues
+) -> tuple[BenchValues, BenchValues, float | None, int]:
+    """``BenchState.staged_delta``: worker-built ``(values, staged, max_finite_delta, changed_count)``."""
+    count, best = staged_change_summary(values, staged)
+    return values, staged, best, count
 
 
 def _changed_cells(definition: Definition, state: BenchState, grid: Grid) -> dict[Position, str]:
