@@ -11,6 +11,12 @@ from ..range_index import (
     build_sorted_range_index,
     range_in_sorted_ranges,
 )
+from .audit_v2 import (
+    AuditSummaryV2,
+    build_audit_summary_v2,
+    run_a2l_semantic_checks,
+    run_cross_firmware_forensics,
+)
 from .model import CoverageMetrics, ValidationIssue, ValidationSeverity
 from .rules import validate_a2l_structure, validate_mac_records
 
@@ -67,6 +73,7 @@ def firmware_findings_to_issues(
     artifact: str = "s19",
     *,
     cap_per_severity: int = 500,
+    stats_out: Optional[dict[str, Any]] = None,
 ) -> list[ValidationIssue]:
     """Convert hardened ``S19File`` / ``IntelHexFile`` ``get_validation_findings()``
     entries into bounded severity-preserving ``ValidationIssue`` records."""
@@ -96,12 +103,18 @@ def firmware_findings_to_issues(
             else str(raw_sev or "").strip().upper()
         )
         severity = _FIRMWARE_SEVERITY_MAP.get(sev_key, ValidationSeverity.WARNING)
-        if counts.get(severity, 0) >= cap:
-            continue
         code = (
             str(entry.get("code") or "").strip()
             or f"{artifact_label.upper()}_VALIDATION"
         )
+        if stats_out is not None:
+            raw_sev_map = stats_out.setdefault("raw_counts_by_severity", {})
+            sk = severity.value.upper()
+            raw_sev_map[sk] = int(raw_sev_map.get(sk, 0)) + 1
+            raw_code_map = stats_out.setdefault("raw_counts_by_code", {})
+            raw_code_map[code] = int(raw_code_map.get(code, 0)) + 1
+        if counts.get(severity, 0) >= cap:
+            continue
         raw_line = entry.get("line_number")
         line_number = (
             int(raw_line)
@@ -140,6 +153,7 @@ def firmware_findings_to_issues(
 class ValidationReport:
     issues: list[ValidationIssue]
     coverage: CoverageMetrics
+    audit_summary: Optional[AuditSummaryV2] = None
 
 
 # code-wire: validate_artifact_consistency
@@ -154,6 +168,9 @@ def validate_artifact_consistency(
     identical_overlapped_addresses: Optional[set[int]] = None,
     firmware_findings: Optional[Sequence[Mapping[str, Any]]] = None,
     firmware_artifact: str = "s19",
+    firmware_mem_map: Optional[Mapping[int, int]] = None,
+    firmware_filename: str = "",
+    include_semantic_checks: bool = True,
 ) -> ValidationReport:
     """
     Summary:
@@ -210,11 +227,14 @@ def validate_artifact_consistency(
         list(_sorted_in_slices(overlap_set)) if overlap_set else []
     )
     range_index = build_sorted_range_index(s19_ranges)
+    audit_stats: dict[str, Any] = {}
     issues: list[ValidationIssue] = []
     if firmware_findings:
         issues.extend(
             firmware_findings_to_issues(
-                firmware_findings, artifact=firmware_artifact
+                firmware_findings,
+                artifact=firmware_artifact,
+                stats_out=audit_stats,
             )
         )
     issues.extend(
@@ -226,7 +246,31 @@ def validate_artifact_consistency(
         )
     )
     if a2l_data is not None:
-        issues.extend(validate_a2l_structure(a2l_data, tags=a2l_tags))
+        issues.extend(
+            validate_a2l_structure(
+                a2l_data,
+                tags=a2l_tags,
+                audit_stats_out=audit_stats,
+            )
+        )
+        if include_semantic_checks:
+            issues.extend(
+                run_a2l_semantic_checks(
+                    a2l_data,
+                    a2l_tags,
+                    stats_out=audit_stats,
+                )
+            )
+    if firmware_mem_map is not None and a2l_tags:
+        issues.extend(
+            run_cross_firmware_forensics(
+                a2l_data,
+                a2l_tags,
+                s19_ranges,
+                firmware_mem_map,
+                stats_out=audit_stats,
+            )
+        )
 
     metrics = CoverageMetrics()
     mac_by_name: dict[str, dict] = {}
@@ -394,4 +438,30 @@ def validate_artifact_consistency(
                 )
             )
 
-    return ValidationReport(issues=issues, coverage=metrics)
+    fw_prov: dict[str, Any] = {}
+    if firmware_filename or s19_ranges or firmware_mem_map is not None:
+        fw_prov = {
+            "artifact": str(firmware_artifact or "s19"),
+            "filename": str(firmware_filename or ""),
+            "range_count": len(s19_ranges),
+            "byte_count": (
+                len(firmware_mem_map)
+                if firmware_mem_map is not None
+                else sum(max(0, e - s) for s, e in s19_ranges)
+            ),
+            "has_live_bytes": firmware_mem_map is not None,
+        }
+
+    audit_summary = build_audit_summary_v2(
+        issues,
+        a2l_data=a2l_data,
+        a2l_tags=a2l_tags,
+        audit_stats=audit_stats,
+        firmware_mem_map=firmware_mem_map,
+        firmware_provenance=fw_prov,
+    )
+    return ValidationReport(
+        issues=issues,
+        coverage=metrics,
+        audit_summary=audit_summary,
+    )

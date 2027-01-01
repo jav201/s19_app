@@ -150,13 +150,14 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         "full_cal_compare",
         "cdfx_import",
         "flow_run",
+        "integrity_audit",
     )
     assert REPORT_HUB_IDS == expected_ids
 
-    # 1. Empty snapshot -> 9 entries in canonical order, all unavailable with reasons.
+    # 1. Empty snapshot -> 10 entries in canonical order, all unavailable with reasons.
     empty_catalog = build_report_catalog(ReportSessionSnapshot())
     assert isinstance(empty_catalog, tuple)
-    assert len(empty_catalog) == 9
+    assert len(empty_catalog) == 10
     assert tuple(entry.report_id for entry in empty_catalog) == REPORT_HUB_IDS
 
     for entry in empty_catalog:
@@ -247,6 +248,8 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
 
     from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
 
+    from s19_app.validation import CoverageMetrics, ValidationReport
+
     chk_res = CheckRunResult(
         source_path=proj_dir / "demo.chk.json",
         timestamp_utc="2026-12-07T14:00:00Z",
@@ -255,6 +258,7 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         entries=[CheckRunEntry("bytes", 0x1000, 0x1002, (0x01, 0x02), (0x01, 0x02), "pass", "direct", None)],
         issues=[],
     )
+    val_report = ValidationReport(issues=[], coverage=CoverageMetrics())
     full_snapshot = ReportSessionSnapshot(
         project_dir=proj_dir,
         workarea=tmp_path,
@@ -273,6 +277,7 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         flow_run_name="demo_flow",
         check_run_result=chk_res,
         check_spec_name="demo.chk.json",
+        validation_report=val_report,
     )
     full_catalog = build_report_catalog(full_snapshot)
     assert tuple(entry.report_id for entry in full_catalog) == REPORT_HUB_IDS
@@ -1177,10 +1182,11 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     from s19_app.tui.services.report_service import REPORT_SOURCE_DEFAULT
     from s19_app.tui.services.variant_execution_service import SCOPE_ACTIVE, VariantExecutionResult
 
-    assert len(REPORT_HUB_IDS) == 9
+    assert len(REPORT_HUB_IDS) == 10
     assert "check_report" in REPORT_HUB_IDS
+    assert "integrity_audit" in REPORT_HUB_IDS
     empty_cat = build_report_catalog(ReportSessionSnapshot())
-    assert len(empty_cat) == 9
+    assert len(empty_cat) == 10
     assert all(e.supports_md and e.supports_html for e in empty_cat)
 
     # Fail-closed check_report availability on None, refused, blocked (reason or code), malformed (F-9)

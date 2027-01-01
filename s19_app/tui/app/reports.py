@@ -1926,6 +1926,7 @@ class ReportsMixin:
             check_document=check_document,
             check_spec_name=check_spec_name,
             a2l_name=a2l_name,
+            validation_report=getattr(self, "_validation_report", None),
         )
 
     def _refresh_reports_hub(
@@ -1933,7 +1934,7 @@ class ReportsMixin:
     ) -> None:
         """
         Summary:
-            Rebuild the 9-entry live report catalog and recent-reports list and
+            Rebuild the 10-entry live report catalog and recent-reports list and
             render them into ``#report_hub_panel`` (``R-RPT-HUB.8``,
             ``R-RPT-HUB.9``).
         """
