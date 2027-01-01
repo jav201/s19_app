@@ -36,6 +36,7 @@ from .definition_bench import (
     count_text,
     parse_operand,
     result_text,
+    staged_change_summary,
     where_text,
 )
 from .definition_sheet import (
@@ -919,8 +920,8 @@ def _cursor_line(row: SheetRow, state: BenchState, grid: Grid, tone: str) -> Tex
 
 
 def _edit_changes(values: BenchValues, state: BenchState, grid: Grid) -> tuple[int, Optional[float]]:
-    """(changed cells, greatest |new - current| over their finite pairs) of the bench edit."""
-    count, best = 0, None
+    """(changed cells, greatest finite |new - current|; None on no pair or overflow) of the bench edit."""
+    count, best, overflowed = 0, None, False
     for position, text in state.edit.items():
         new = _parse_cell(text)
         if new is None:
@@ -931,28 +932,16 @@ def _edit_changes(values: BenchValues, state: BenchState, grid: Grid) -> tuple[i
         count += 1
         if math.isfinite(current) and math.isfinite(new):
             gap = abs(new - current)
-            best = gap if best is None or gap > best else best
-    return count, best
+            if not math.isfinite(gap):
+                overflowed = True
+            elif best is None or gap > best:
+                best = gap
+    return count, None if overflowed else best
 
 
 def _staged_changes(values: BenchValues, staged: BenchValues) -> tuple[int, Optional[float]]:
-    """(changed cells, greatest |staged - current| over their finite pairs) of the staged values."""
-    if staged is values or (
-        staged.numbers.tobytes() == values.numbers.tobytes() and staged.texts == values.texts
-    ):
-        return 0, None
-    count, best = 0, None
-    has_texts = values.texts is not None or staged.texts is not None
-    for index, (current, new) in enumerate(zip(values.numbers, staged.numbers)):
-        if not _cell_differs(current, new) and not (
-            has_texts and _text_of(values, index) != _text_of(staged, index)
-        ):
-            continue
-        count += 1
-        if math.isfinite(current) and math.isfinite(new):
-            gap = abs(new - current)
-            best = gap if best is None or gap > best else best
-    return count, best
+    """(changed cells, greatest finite |staged - current|) of the staged values."""
+    return staged_change_summary(values, staged)
 
 
 def _summary_line(row: SheetRow, state: BenchState, grid: Grid) -> Optional[Text]:
@@ -963,7 +952,16 @@ def _summary_line(row: SheetRow, state: BenchState, grid: Grid) -> Optional[Text
         count, best = _edit_changes(state.values, state, grid)
         word, style = "pending", _PENDING_STYLE
     elif row.is_staged and state.staged is not None:
-        count, best = _staged_changes(state.values, state.staged)
+        cached = state.staged_delta
+        if (
+            cached is not None
+            and len(cached) >= 4
+            and cached[0] is state.values
+            and cached[1] is state.staged
+        ):
+            count, best = cached[3], cached[2]
+        else:
+            count, best = _staged_changes(state.values, state.staged)
         word, style = "staged", _STAGED_STYLE
     else:
         return None

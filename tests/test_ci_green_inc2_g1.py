@@ -1075,3 +1075,33 @@ def test_r_pe_def_28_1_a_clean_row_shows_the_dot_in_its_new_cell(tmp_path, defc_
     new, entries = run(tmp_path, defc_dir, body, size=AT_118)
     assert entries == []
     assert new == DOT, new
+
+
+def test_r_pe_bench_finite_overflow_and_cached_staged_delta(case, monkeypatch):
+    """Inc-2 F-15 & F-18: finite-pair subtraction overflow paints `max |Δ| n/a`
+    (never `inf`) for both pending edits and staged values, and `_summary_line`
+    reads worker-built `BenchState.staged_delta` without rescanning."""
+    from s19_app.tui import patch_four_base as p4b
+
+    # F-15 pending edit overflow: -1.7e308 -> 1.7e308
+    image = curve_image(case, "CF64", [0.0, -1.7e308, 2.0, 3.0, 4.0], f64)
+    row, state = bench(case, "CF64", image, edit={(1,): "1.7e308"}, cursor=(1, 0))
+    got = plains(lines_of(row, None, None, state))
+    assert got == [f"{DELTA} cell [1] n/a — not finite", summary_line(None, 1, "pending")], got
+
+    # F-15 staged overflow (uncached BenchState fallback)
+    d = case.defs["CF64"]
+    row_s, state_s = bench(case, "CF64", image, entries=[(d.address + 8, tuple(f64(1.7e308)))], cursor=(1, 0))
+    got_s = plains(lines_of(row_s, None, None, state_s))
+    assert got_s == [f"{DELTA} cell [1] n/a — not finite", summary_line(None, 1, "staged")], got_s
+
+    # F-18: worker-built staged_delta 4-tuple cache hit avoids _staged_changes rescan
+    cached = db.staged_delta(state_s.values, state_s.staged)
+    assert len(cached) == 4 and cached[2] is None and cached[3] == 1
+    state_cached = dataclasses.replace(state_s, staged_delta=cached)
+
+    def _boom(*_a, **_kw):
+        raise AssertionError("_summary_line rescanned staged values despite valid BenchState.staged_delta cache")
+
+    monkeypatch.setattr(p4b, "_staged_changes", _boom)
+    assert plains(lines_of(row_s, None, None, state_cached)) == got_s

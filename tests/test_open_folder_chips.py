@@ -620,6 +620,12 @@ def test_tc705_seam_popen_argv_list_per_platform_arm(
         assert streams == dict.fromkeys(streams, fos.subprocess.DEVNULL), (
             f"{platform}: the three streams are the null device (R-CHIP-001.21); got {popen_kwargs}"
         )
+        if platform == "win32":
+            assert not popen_kwargs[0].get("start_new_session"), popen_kwargs
+        else:
+            assert popen_kwargs[0].get("start_new_session") is True, (
+                f"{platform}: POSIX opener must detach session (inc-3 F-14); got {popen_kwargs}"
+            )
 
 
 def test_tc705_seam_failure_lands_on_status_line_no_escape(
