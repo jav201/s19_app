@@ -283,6 +283,12 @@ async def load_image_through_dialog(pilot, app, path: Path) -> None:
     if isinstance(app.screen, ConfirmQuestionScreen):
         await pilot.press("y")
         await settled(pilot, loaded, f"the load of {path.name} after Replace")
+    await settled(
+        pilot,
+        lambda: not app._busy.runs and app._running_session_action() is None,
+        f"the load of {path.name} busy tail to drain",
+    )
+    await settle_workers(pilot)
 
 
 async def open_project_by_dialog(pilot, app, name: str = "proj") -> bool:
@@ -329,6 +335,7 @@ async def save_project_by_dialog(pilot, app, log, name: str = "proj") -> list:
 
 async def open_checks_screen(pilot, app) -> None:
     app.set_focus(None)
+    await pilot.pause()
     await pilot.press("9")
     await settled(pilot, lambda: len(app.query("#checks_grouped")) > 0 and app.query_one("#checks_grouped").region.area > 0, "the Checks screen")
 

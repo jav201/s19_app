@@ -1894,14 +1894,28 @@ class ProjectLoadMixin:
             self._publish_flow_session_dir()
             # R2-F1: a confirmed quit exits in ``end_busy`` below; a result
             # screen pushed now would mount over a closing app.
-            if request.routed and not self._quit_pending:
-                self.push_screen(LoadResultScreen(announcement), self._handle_load_result)
-            self.call_after_refresh(
-                self.end_busy,
-                "project_load",
-                gen,
-                safe_text(announcement.summary_line()).plain,
-            )
+            summary_line = safe_text(announcement.summary_line()).plain
+            if request.routed:
+                # End busy BEFORE pushing the transient LoadResultScreen modal:
+                # Textual's App._on_invoke_later forwards call_after_refresh to
+                # app.screen, so dismissing LoadResultScreen quickly would
+                # discard a deferred end_busy and permanently strand
+                # "project_load" in _busy.runs. Calling end_busy first also
+                # ensures the summary is in the status log before #result_ok
+                # mounts while preserving R2-F1 when _quit_pending is set.
+                quit_pending = self._quit_pending
+                self.end_busy("project_load", gen, summary_line)
+                if not quit_pending:
+                    self.push_screen(
+                        LoadResultScreen(announcement), self._handle_load_result
+                    )
+            else:
+                self.call_after_refresh(
+                    self.end_busy,
+                    "project_load",
+                    gen,
+                    summary_line,
+                )
         except BaseException:
             # D-13: never leave the cycle collector disabled on a failure
             # path.
