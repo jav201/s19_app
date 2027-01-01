@@ -10261,6 +10261,29 @@ dwell           0.5 s: how long the attention lane must have waited before c con
 | R-PUX4-010 | When | When the operator activates `Detect` inside the Flow Builder variable editor, the system shall scan every containment-checked Patch and Check JSON file referenced by the Flow's blocks inside the active project for `${VAR}` placeholders, auto-populate undeclared variables carrying unambiguous valid `funnel_default` values without overwriting existing declared values, treat conflicting cross-file defaults as requiring operator entry, prefill and report undeclared variables lacking defaults with a bounded notice and an honest note regarding `CheckBlock` runtime substitution, and report clear notices on missing projects or zero placeholders. |
 | R-PUX4-011 | When | When the operator activates `Drop var` inside the Flow Builder variable editor, the system shall remove the named declared variable, refresh the variable list and `Variables (N)` badge, mark the Flow dirty, refuse unknown or blank names with a clear notice leaving the table untouched, and keep the Flow variable editor row (including responsive narrow name width) free of clipping and within the Flow Builder keyboard focus order at `80x24` and `120x34`. |
 
+#### S16.14 · Flow A2L reference input (Variant C; from batch 2026-12-06-flow-a2l-ref Inc 1)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-FB-A2L.1 | When | When the operator selects LOAD in the Flow Builder, the system shall display the A2L reference row labeled `A2L default` in cyan (`#7dd3fc`) with an A2L Browse button. |
+| R-FB-A2L.2 | When | When the operator selects PATCH in the Flow Builder, the system shall display the A2L reference row labeled `A2L override` in purple (`#b565f3`) with an A2L Browse button. |
+| R-FB-A2L.3 | When | When the operator adds a LOAD or PATCH block with a non-empty A2L reference, the system shall store the trimmed A2L reference on the created block. |
+| R-FB-A2L.4 | When | When the operator adds a LOAD or PATCH block with a blank or whitespace-only A2L reference, the system shall store `None` as the block's A2L reference. |
+| R-FB-A2L.5 | When | When a LOAD or PATCH block is added in the Flow Builder, the system shall clear the A2L reference input. |
+| R-FB-A2L.6 | If | If the A2L reference add input holds a NUL character, then the system shall add nothing and show the notice `Add refused: [FLOW-UNSAFE-REF] <LOAD or PATCH> <A2L default or A2L override> holds a NUL character - not a path`. |
+| R-FB-A2L.7 | When | When the operator presses the A2L Browse button in the Flow Builder add form or Edit Block modal and picks a candidate, the system shall write the chosen reference into the A2L input without mutating the chain. |
+| R-FB-A2L.8 | When | When a LOAD block carries an A2L reference, the system shall paint an `in · a2l default` row with that reference in cyan (`#7dd3fc`) on its Flow Builder card. |
+| R-FB-A2L.9 | When | When a PATCH block carries its own A2L reference, the system shall paint an `in · a2l override` row with that reference in purple (`#b565f3`) on its Flow Builder card. |
+| R-FB-A2L.10 | When | When a PATCH block carries no A2L reference and an upstream LOAD block carries a non-empty A2L reference, the system shall paint an `in · a2l inherit` row showing `← #<n> <ref>` (preserving the `← #<n>` prefix) in light blue (`#bbc8e8`) for the nearest upstream LOAD block carrying an A2L reference. |
+| R-FB-A2L.11 | When | When a LOAD or PATCH card carries an explicit A2L reference and a reference resolver is active, the system shall paint each read reference's origin on its own card line, showing a resolved A2L reference as `↳ a2l <source>: <ref>`. |
+| R-FB-A2L.12 | If | If an explicit A2L reference on a LOAD or PATCH card resolves to `missing`, then the system shall paint `✗ missing a2l: <ref>` strictly clamped to card inner width in bold red (`#fd8383`) on its origin line. |
+| R-FB-A2L.13 | When | When the operator opens Edit Block on a LOAD or PATCH block, the system shall show a single-row A2L input prefilled with the block's current A2L reference (labeled `A2L default` in cyan for LOAD, `A2L override` in purple for PATCH) and save any valid edited A2L reference while preserving unexposed block fields. |
+| R-FB-A2L.14 | When | When the operator clears the A2L input to blank in Edit Block and presses Save, the system shall remove `a2l_ref` from the block's wire dict so the saved block has `a2l_ref is None`. |
+| R-FB-A2L.15 | If | If the A2L input in Edit Block holds a NUL character, an escaping/absolute path, or a Windows drive-relative path, then the system shall refuse Save inside the modal and keep the chain unchanged. |
+| R-FB-A2L.16 | When | When a Flow Execution lane holds a LOAD or PATCH block with an explicit or inherited A2L reference, the system shall paint a read-only colored A2L line on that card (cyan for LOAD default, purple for PATCH override, light blue `a2l ← #<n>` for PATCH inherit) and increase lane height by 1 row to avoid clipping. |
+| R-FB-A2L.17 | If | If an A2L reference contains Rich markup brackets, links, actions, or C0/C1 control characters, then the system shall render every Flow Builder, Edit Block, and Flow Execution surface literally with zero foreign markup spans and zero control characters. |
+| R-FB-A2L.18 | U | The system shall document `A2L default` and `A2L override` as two separate entries (after step 19) in the Flow Builder help section and paint single-row Edit Block inputs with their value text unclipped by input borders and a visible focus background. |
+
 <a id="s17"></a>
 
 ## S17 · Split / Join / Export
@@ -10609,6 +10632,7 @@ The palette entry and closing by a rail key are S6's (R-TUI-021.10, R-TUI-021.11
 | US-DOC-HYG-1 | a contributor finds only paths, links and commands that exist | 2026-11-01-batch-101 | active |
 | US-DOC-HYG-2 | the developer documents describe the shipped app | 2026-11-01-batch-101 | active |
 | US-DOC-HYG-3 | finished notes leave the living documents, with their history kept | 2026-11-01-batch-101 | active |
+| US-FB-A2L-01 | configure, browse, inspect, edit, and clear optional `a2l_ref` on LOAD and PATCH blocks in Flow Builder, Edit Block, and Flow Execution | 2026-12-06-flow-a2l-ref | active |
 | US-FOCUS-2 | the keys reach the window I see | 2026-11-01-batch-101 | active |
 | US-FRESH-3 | views over the image follow bytes written into it | 2026-11-01-batch-101 | active |
 | US-GUIDE-1 | the user guide describes 1.0.0 | 2026-11-01-batch-101 | active |

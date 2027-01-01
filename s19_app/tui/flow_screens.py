@@ -519,7 +519,10 @@ class FlowRefContext:
 
 
 def _make_flow_block(
-    kind: str, ref: str, gating: str = CHECK_GATING_ADVISORY
+    kind: str,
+    ref: str,
+    gating: str = CHECK_GATING_ADVISORY,
+    a2l_ref: Optional[str] = None,
 ) -> Optional[FlowBlock]:
     """Build a typed :class:`FlowBlock` from the panel's selection.
 
@@ -533,6 +536,10 @@ def _make_flow_block(
         gating (str): The CHECK gating flag (``CHECK_GATING_ADVISORY`` default
             or ``CHECK_GATING_BLOCK_OWN``); used only when
             ``kind == BLOCK_CHECK``.
+        a2l_ref (Optional[str]): The optional A2L reference (the LOAD's
+            *A2L default* / the PATCH's *A2L override*, R-FB-A2L.3/.4).
+            Trimmed; blank or whitespace-only stores ``None``. Ignored for
+            every other kind.
 
     Returns:
         Optional[FlowBlock]: The built block, or ``None`` for an unknown kind
@@ -541,10 +548,11 @@ def _make_flow_block(
     ref = ref.strip()
     if not ref:
         return None
+    clean_a2l = a2l_ref.strip() if a2l_ref else ""
     if kind == BLOCK_SOURCE:
-        return SourceBlock(ref)
+        return SourceBlock(ref, a2l_ref=clean_a2l or None)
     if kind == BLOCK_PATCH:
-        return PatchBlock(ref)
+        return PatchBlock(ref, a2l_ref=clean_a2l or None)
     if kind == BLOCK_CHECK:
         return CheckBlock(ref, gating=gating)
     if kind == BLOCK_WRITE_OUT:
@@ -762,8 +770,14 @@ _REF_FIELD: Mapping[str, Tuple[str, str]] = {
 #: the form shows beside each — the NUL refusal of the add form (S4-1, I-6)
 #: names the field by that label (gate fold ux L1, LED-…97.28).
 _ADD_PATH_INPUTS: Mapping[str, Tuple[Tuple[str, str], ...]] = {
-    BLOCK_SOURCE: (("#flow_ref", _REF_FIELD[BLOCK_SOURCE][0]),),
-    BLOCK_PATCH: (("#flow_ref", _REF_FIELD[BLOCK_PATCH][0]),),
+    BLOCK_SOURCE: (
+        ("#flow_ref", _REF_FIELD[BLOCK_SOURCE][0]),
+        ("#flow_a2l_ref", "A2L default"),
+    ),
+    BLOCK_PATCH: (
+        ("#flow_ref", _REF_FIELD[BLOCK_PATCH][0]),
+        ("#flow_a2l_ref", "A2L override"),
+    ),
     BLOCK_CHECK: (("#flow_ref", _REF_FIELD[BLOCK_CHECK][0]),),
     BLOCK_CRC: (("#flow_ref", _REF_FIELD[BLOCK_CRC][0]),),
     BLOCK_WRITE_OUT: (("#flow_ref", _REF_FIELD[BLOCK_WRITE_OUT][0]),),
@@ -777,6 +791,7 @@ _ADD_PATH_INPUTS: Mapping[str, Tuple[Tuple[str, str], ...]] = {
 #: log/output — those are produced outside the app, not read by a block).
 _BROWSE_INPUTS: Mapping[str, str] = {
     "flow_browse": "#flow_ref",
+    "flow_a2l_browse": "#flow_a2l_ref",
     "flow_ref_a_browse": "#flow_ref_a",
     "flow_ref_b_browse": "#flow_ref_b",
 }
@@ -967,6 +982,49 @@ def _card_rows(blocks: Sequence[FlowBlock], index: int) -> Tuple[List[Tuple[str,
     return [], ("out", "report marker"), ""
 
 
+def _nearest_upstream_source_a2l(
+    blocks: Sequence[FlowBlock], index: int
+) -> Optional[Tuple[int, str]]:
+    """The load block whose A2L context a patch block inherits (E3-R1).
+
+    Scans BACKWARD from ``index - 1`` down to ``0`` for the nearest upstream
+    :class:`SourceBlock` carrying a truthy ``a2l_ref``. A ``SourceBlock`` with
+    ``a2l_ref=None`` does NOT clear the declared context — it is skipped —
+    matching the frozen executor's ``declared_a2l`` lifetime (`R-FB-A2L.10`).
+    """
+    for j in range(index - 1, -1, -1):
+        block = blocks[j]
+        if isinstance(block, SourceBlock) and block.a2l_ref:
+            return (j + 1, block.a2l_ref)
+    return None
+
+
+def _card_a2l_rows(
+    blocks: Sequence[FlowBlock], index: int, inner: int
+) -> List[Tuple[str, str, str, str]]:
+    """One card's A2L input rows as ``(label, value, label style, value style)``,
+    each value strictly ``<= inner`` cells (Variant C, `R-FB-A2L.8` … `.10`)."""
+    if inner <= 0:
+        return []
+    block = blocks[index]
+    if isinstance(block, SourceBlock) and block.a2l_ref:
+        value = clip_tail(safe_text(block.a2l_ref).plain, inner)
+        return [("a2l default", value, CYAN, "bold " + CYAN)]
+    if isinstance(block, PatchBlock):
+        if block.a2l_ref:
+            value = clip_tail(safe_text(block.a2l_ref).plain, inner)
+            return [("a2l override", value, PURPLE, "bold " + PURPLE)]
+        inherited = _nearest_upstream_source_a2l(blocks, index)
+        if inherited is not None:
+            load_num, a2l_ref = inherited
+            prefix = f"← #{load_num} "
+            value = prefix + clip_tail(
+                safe_text(a2l_ref).plain, max(1, inner - len(prefix))
+            )
+            return [("a2l inherit", clip_head(value, inner), DGRAY, LBLUE)]
+    return []
+
+
 def _annotated_file_refs(block: FlowBlock) -> List[Tuple[str, str]]:
     """The block's READ file refs as (slot label, ref) pairs (E3 ruling 6).
 
@@ -995,6 +1053,52 @@ def _annotated_file_refs(block: FlowBlock) -> List[Tuple[str, str]]:
 #: 39.3° from ``WAITING_HUMAN``, distinct from Rich ``[red]``) sets unresolved file
 #: references apart from dim resolved origin annotations.
 _S_MISSING = "bold " + RED
+
+#: The A2L origin line's fixed prefixes (E3-R4): ``↳ a2l `` (6 cells) for a
+#: resolved reference and ``✗ missing a2l: `` (15 cells) for one that
+#: resolves to nothing. Every line is clamped to the card's inner width.
+_A2L_ORIGIN_PREFIX = "↳ a2l "
+_A2L_MISSING_PREFIX = "✗ missing a2l: "
+
+
+def _card_annotations(
+    block: FlowBlock, resolver: Callable[[str], str], width: int
+) -> List[Text]:
+    """One card's stacked origin lines, strictly ``<= width`` cells each
+    (`R-FB-A2L.11` / `.12`, E3-R4)."""
+    lines: List[Text] = []
+    primary = _card_annotation(block, resolver, width)
+    if primary is not None:
+        lines.append(primary)
+    a2l_ref = getattr(block, "a2l_ref", None)
+    if not a2l_ref or width <= 0:
+        return lines
+    plain = safe_text(a2l_ref).plain
+    source = safe_text(resolver(a2l_ref)).plain
+    is_source = isinstance(block, SourceBlock)
+    if source == "missing":
+        style = "bold " + RED
+        line = Text()
+        if width > len(_A2L_MISSING_PREFIX) + 1:
+            line.append(_A2L_MISSING_PREFIX, style=style)
+            line.append(clip_tail(plain, width - len(_A2L_MISSING_PREFIX)), style=style)
+        else:
+            line.append(clip_head(_A2L_MISSING_PREFIX + plain, width), style=style)
+        lines.append(line)
+        return lines
+    prefix_style = CYAN if is_source else PURPLE
+    tail_style = LBLUE if is_source else PURPLE
+    line = Text()
+    body = f"{source}: {plain}"
+    if width > len(_A2L_ORIGIN_PREFIX) + 1:
+        line.append(_A2L_ORIGIN_PREFIX, style=prefix_style)
+        line.append(
+            clip_head(body, width - len(_A2L_ORIGIN_PREFIX)), style=tail_style
+        )
+    else:
+        line.append(clip_head(_A2L_ORIGIN_PREFIX + body, width), style=prefix_style)
+    lines.append(line)
+    return lines
 
 
 def _card_annotation(
@@ -1049,13 +1153,14 @@ def _card_lines(
     index: int,
     card_w: int,
     rows_in: int,
-    annotation: Optional[Text] = None,
+    annotations: Optional[Sequence[Optional[Text]]] = None,
     annotation_row: bool = False,
     selected: bool = False,
     compact: bool = False,
 ) -> List[Text]:
-    """One card of exact ``card_w`` cells in full (``7 + 2·rows_in (+1)`` lines) or
-    compact (``6 (+1)`` lines) density (R-TB4.17, R-TB4.19)."""
+    """One card of exact ``card_w`` cells in full (``7 + 2·rows_in (+ origin rows)``
+    lines) or compact (``6 (+ origin rows)`` lines) density (R-TB4.17, R-TB4.19,
+    R-FB-A2L.8..12)."""
     block = blocks[index]
     glyph, label, colour, does = flow_kind_look(block.kind)
     ins, (out_label, out_value), note = _card_rows(blocks, index)
@@ -1121,7 +1226,8 @@ def _card_lines(
         else:
             lines.extend([row(), row()])
         if annotation_row:
-            lines.append(row_text(annotation) if annotation is not None else row())
+            for annotation in annotations or ():
+                lines.append(row_text(annotation) if annotation is not None else row())
         out_line = Text("out · ", style=_S_DIM)
         out_line.append(clip_tail(out_value, max(1, inner - 6)), style=_S_OUT)
         lines.append(row_text(out_line))
@@ -1130,6 +1236,7 @@ def _card_lines(
 
     sub = f"{block.mode} · human" if ext else does
     lines = [head, row(clip_head(f"{glyph} {label}", inner), "bold " + colour), row(clip_head(sub, inner), _S_DIM)]
+    a2l_rows = _card_a2l_rows(blocks, index, inner)
     for slot in range(rows_in):
         if slot < len(ins):
             name, value = ins[slot]
@@ -1137,10 +1244,15 @@ def _card_lines(
             val_style = LBLUE if _is_a2b_flow_slot(block, name) else VALUE
             lines.append(row(clip_head(f"in · {name}", inner), _S_DIM))
             lines.append(row(keep(value, inner), val_style))
+        elif slot < len(ins) + len(a2l_rows):
+            name, value, label_style, value_style = a2l_rows[slot - len(ins)]
+            lines.append(row(clip_head(f"in · {name}", inner), label_style))
+            lines.append(row(value, value_style))
         else:
             lines.extend([row(), row()])
     if annotation_row:
-        lines.append(row_text(annotation) if annotation is not None else row())
+        for annotation in annotations or ():
+            lines.append(row_text(annotation) if annotation is not None else row())
     lines.append(row(clip_head(note, inner), _S_DIM))
     lines.append(row(clip_head(out_label, inner), _S_DIM))
     lines.append(row(clip_tail(out_value, inner), _S_OUT))
@@ -1223,15 +1335,22 @@ def pipeline_text(
         text.append("Add", style="bold " + HILITE)
         text.append(".", style=_S_DIM)
         return text
-    rows_in = max(len(_card_rows(blocks, i)[0]) for i in range(len(blocks)))
-    annotations: Optional[List[Optional[Text]]] = None
+    rows_in = max(
+        len(_card_rows(blocks, i)[0]) + len(_card_a2l_rows(blocks, i, card_w - 4))
+        for i in range(len(blocks))
+    )
+    annotations: Optional[List[List[Optional[Text]]]] = None
     if resolver is not None:
-        annotations = [
-            _card_annotation(blocks[i], resolver, card_w - 4)
+        per_card = [
+            _card_annotations(blocks[i], resolver, card_w - 4)
             for i in range(len(blocks))
         ]
-        if not any(annotation is not None for annotation in annotations):
-            annotations = None
+        if any(per_card):
+            origin_rows = max(len(lines) for lines in per_card)
+            annotations = [
+                list(lines) + [None] * (origin_rows - len(lines))
+                for lines in per_card
+            ]
     cards = [
         _card_lines(
             blocks, i, card_w, rows_in,
@@ -1962,6 +2081,27 @@ class FlowBuilderPanel(ScrollableContainer):
                         placeholder="optional custom report title",
                         id="flow_report_title",
                         compact=True,
+                    )
+                # Variant C (`R-FB-ADD.17`, `R-FB-A2L.1`/.2): the optional
+                # A2L reference row — a LOAD's *A2L default* (cyan) or a
+                # PATCH's *A2L override* (purple); hidden for every other
+                # kind. It sits directly before the EXT-STEP second row.
+                with Horizontal(id="flow_a2l_row"):
+                    yield Label(
+                        "A2L default",
+                        id="flow_a2l_label",
+                        classes="flow-field-label flow-a2l-default",
+                    )
+                    yield OsClipboardInput(
+                        placeholder="optional flow default, e.g. firmware.a2l",
+                        id="flow_a2l_ref",
+                        classes="flow-a2l-default",
+                        compact=True,
+                    )
+                    yield FlowChip(
+                        "Browse",
+                        id="flow_a2l_browse",
+                        classes="flow-browse flow-a2l-default",
                     )
                 # The EXT-STEP second row (LLR-146.3: two rows). It sits inside
                 # the add fields, so the focus chain reaches the log and the
@@ -3099,7 +3239,8 @@ class FlowBuilderPanel(ScrollableContainer):
                 return
             ref = self.query_one("#flow_ref", Input).value
             gating = str(self.query_one("#flow_gating", Select).value)
-            block = _make_flow_block(kind, ref, gating)
+            a2l_ref = self.query_one("#flow_a2l_ref", Input).value
+            block = _make_flow_block(kind, ref, gating, a2l_ref)
             if block is None:
                 # LLR-148.9 add-form error state (gate fold ux M3): name what
                 # the press needs instead of doing nothing silently.
@@ -3108,6 +3249,9 @@ class FlowBuilderPanel(ScrollableContainer):
                 return
             self._blocks.append(block)
             self.query_one("#flow_ref", Input).value = ""
+            # R-FB-A2L.5: a successful Add clears the A2L reference input too
+            # (LOAD/PATCH — the only kinds that show it).
+            self.query_one("#flow_a2l_ref", Input).value = ""
             self._show_wiring_notice("")
             self._refresh_blocks()
             self._mark_dirty()
@@ -3214,6 +3358,22 @@ class FlowBuilderPanel(ScrollableContainer):
             *self.query(".flow-rpt-label"),
         ):
             widget.display = rpt
+        a2l = kind in (BLOCK_SOURCE, BLOCK_PATCH)
+        self.query_one("#flow_a2l_row").display = a2l
+        if a2l:
+            is_source = kind == BLOCK_SOURCE
+            a2l_label = self.query_one("#flow_a2l_label", Label)
+            a2l_label.update("A2L default" if is_source else "A2L override")
+            a2l_input = self.query_one("#flow_a2l_ref", Input)
+            a2l_input.placeholder = (
+                "optional flow default, e.g. firmware.a2l"
+                if is_source
+                else "optional per-patch override (blank inherits LOAD A2L)"
+            )
+            a2l_browse = self.query_one("#flow_a2l_browse", Button)
+            for widget in (a2l_label, a2l_input, a2l_browse):
+                widget.set_class(is_source, "flow-a2l-default")
+                widget.set_class(not is_source, "flow-a2l-override")
         if single:
             label, hint = _REF_FIELD.get(kind, ("ref", ""))
             self.query_one(".flow-ref-label", Label).update(label)
@@ -3761,6 +3921,38 @@ def _fx_kind_title(block: FlowBlock) -> Text:
     return Text(f"{glyph} {label}", style="bold " + colour)
 
 
+def _fx_card_a2l_text(
+    blocks: Sequence[FlowBlock], j: int, inner: int
+) -> Optional[Text]:
+    """The read-only A2L badge of Execution card ``j``, or ``None``
+    (`R-FB-A2L.16`, E3-R5/R6)."""
+    if inner <= 0:
+        return None
+    block = blocks[j]
+    a2l_ref = getattr(block, "a2l_ref", None)
+    if isinstance(block, SourceBlock) and a2l_ref:
+        prefix, prefix_style, tail_style = "a2l ", CYAN, "bold " + CYAN
+    elif isinstance(block, PatchBlock) and a2l_ref:
+        prefix, prefix_style, tail_style = "a2l ", PURPLE, "bold " + PURPLE
+    elif isinstance(block, PatchBlock):
+        inherited = _nearest_upstream_source_a2l(blocks, j)
+        if inherited is None:
+            return None
+        load_num, inherited_ref = inherited
+        a2l_ref = inherited_ref
+        prefix, prefix_style, tail_style = f"a2l ← #{load_num} ", LBLUE, LBLUE
+    else:
+        return None
+    plain = safe_text(a2l_ref).plain
+    text = Text()
+    if inner > len(prefix) + 1:
+        text.append(prefix, style=prefix_style)
+        text.append(clip_tail(plain, inner - len(prefix)), style=tail_style)
+    else:
+        text.append(clip_head(prefix + plain, inner), style=prefix_style)
+    return text
+
+
 def _lane_progress_tracker(lane: _FxLane, *, compact: bool = False) -> Text:
     """Compact block-by-block lane tracker using strictly closed ``FX_CABLE_GLYPHS``
     and ``FLOW_CABLE_GLYPHS`` (R-TB4.22)."""
@@ -4149,8 +4341,17 @@ class FlowExecutionPanel(ScrollableContainer):
     def _lane_height(self, index: int) -> int:
         """Card height of lane ``index`` (D24): border 2 + its largest card.
         Every card holds three content rows: the SOURCE input, its Bind row
-        and its status line, or two io lines and the status line."""
-        return 2 + (3 if self._lanes[index].flow.blocks else 1)
+        and its status line, or two io lines and the status line. A lane
+        where any LOAD/PATCH block carries an explicit A2L reference grows
+        by the one read-only A2L badge row (`R-FB-A2L.16`: the status line
+        must never be clipped); a lane with no A2L keeps its base height."""
+        base = 2 + (3 if self._lanes[index].flow.blocks else 1)
+        if any(
+            isinstance(block, (SourceBlock, PatchBlock)) and block.a2l_ref
+            for block in self._lanes[index].flow.blocks
+        ):
+            return base + 1
+        return base
 
     @staticmethod
     def _rpt_toggle_label(lane: _FxLane) -> str:
@@ -4232,6 +4433,11 @@ class FlowExecutionPanel(ScrollableContainer):
                     self._card_body_text(block, inner, lane.flow.blocks[:j]),
                     classes="fx-card-body nowrap-pipeline",
                 )
+            )
+        a2l_text = _fx_card_a2l_text(lane.flow.blocks, j, inner)
+        if a2l_text is not None:
+            children.append(
+                Static(a2l_text, classes="fx-card-note fx-card-a2l nowrap-pipeline")
             )
         children.append(Static(self._card_status_text(index, j, inner), classes="fx-card-status nowrap-pipeline"))
         card = Vertical(*children, id=f"fx_card_{index}_{j}", classes="fx-card")
@@ -4427,6 +4633,10 @@ class FlowExecutionPanel(ScrollableContainer):
             card.set_class(self._is_waiting_block(index, j), "fx-waiting")
             for body in card.query(".fx-card-body"):
                 body.update(self._card_body_text(block, inner, blocks[:j]))
+            for note in card.query(".fx-card-a2l"):
+                a2l_text = _fx_card_a2l_text(blocks, j, inner)
+                if a2l_text is not None:
+                    note.update(a2l_text)
             for status in card.query(".fx-card-status"):
                 status.update(self._card_status_text(index, j, inner))
             if j < len(blocks) - 1:
@@ -4951,6 +5161,9 @@ class FlowExecutionPanel(ScrollableContainer):
                 ]
             else:
                 body = [text for text, _style in _fx_card_io(block, inner, blocks[:j])]
+            a2l_text = _fx_card_a2l_text(blocks, j, inner)
+            if a2l_text is not None:
+                body.append(a2l_text.plain)
             body.append(self._card_status_text(lane_index, j, inner).plain)
             rows = [top] + ["│ " + clip_head(text, inner).ljust(inner) + " │" for text in body]
             rows += ["│" + " " * (card_w - 2) + "│"] * (height - 2 - len(body))

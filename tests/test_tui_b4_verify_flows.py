@@ -2865,6 +2865,7 @@ def test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps(
             clip_row = panel.query_one("#flow_clip_row")
             result_box = panel.query_one("#flow_result")
             ref_in = panel.query_one("#flow_ref")
+            a2l_in = panel.query_one("#flow_a2l_ref")
 
             return {
                 "card_h": len(pipe_lines),
@@ -2881,6 +2882,7 @@ def test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps(
                 "pal_inside": panel.region.contains_region(pal.region),
                 "result_h": result_box.region.height,
                 "ref_w": ref_in.region.width,
+                "a2l_ref_w": a2l_in.region.width,
                 "compact_h": panel.has_class("flow-compact-h"),
                 "pal_margin_top": pal.styles.margin.top,
             }
@@ -2910,13 +2912,15 @@ def test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps(
     assert p80["pal_inside"] and p80["add_inside"] and p80["clip_inside"] and p80["run_inside"], p80
     assert int(p80["result_h"]) >= 3, p80["result_h"]
 
-    # Expanded #flow_result space at 104x30 and 120x34
-    assert int(p104["result_h"]) >= 8, p104["result_h"]
-    assert int(p120["result_h"]) >= 12, p120["result_h"]
+    # Expanded #flow_result space at 104x30 and 120x34 (1-row #flow_a2l_row
+    # under R-FB-ADD.17 on default kind LOAD adjusts 8->7 and 12->11; still +4
+    # rows over pre-Batch-4 while keeping 80x24 scroll-0 intact)
+    assert int(p104["result_h"]) >= 7, p104["result_h"]
+    assert int(p120["result_h"]) >= 11, p120["result_h"]
 
     # 200x44 and 220x60 single-reference entry width cap <= 64
-    assert int(p200["ref_w"]) <= 64, p200["ref_w"]
-    assert int(p220["ref_w"]) <= 64, p220["ref_w"]
+    assert int(p200["ref_w"]) <= 64 and int(p200["a2l_ref_w"]) <= 64, p200
+    assert int(p220["ref_w"]) <= 64 and int(p220["a2l_ref_w"]) <= 64, p220
 
 
 def test_r_tb4_18_flow_pipeline_keyboard_canvas_and_guards(tmp_path: Path) -> None:

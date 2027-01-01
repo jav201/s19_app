@@ -347,7 +347,9 @@ from tools.id_registry import (
 # 457 -> 458 after transplanting onto origin/main (#236), measured with scanned_test_files().
 # feat/audit-v2-integrity-reports (#240): +2 (tests/test_audit_v2_validation.py,
 # tests/test_integrity_audit_report_and_cli.py); 458 -> 460, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 460
+# batch-2026-12-06-flow-a2l-ref inc-1 (reconciled onto main #240): +2
+# (tests/test_fb_a2l_at.py, tests/test_fb_a2l_ui.py); 460 -> 462, measured.
+EXPECTED_SCANNED_TEST_FILES = 462
 
 """Test modules scanned, including this one.
 
