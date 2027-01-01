@@ -58,6 +58,7 @@ _PALETTE_GROUP_BY_ACTION: dict[str, str] = {
     "refresh_files": "File",
     "open_workarea": "File",
     "open_project_folder": "File",
+    "open_screen_folder": "File",
     "dump_a2l_json": "Inspect",
     "a2l_describe_tag": "Inspect",
     "before_after_report": "Flows",
@@ -424,6 +425,24 @@ class NavigationMixin:
             return
         self.action_show_help_panel()
 
+    def _open_active_screen_folder(self, *, notify_missing: bool) -> None:
+        """Open the active screen's ``#n1_folder`` chip target, or report why none is available."""
+        self._toggle_top_menu_group(None)
+        self._close_palette_and_settings_overlays(close_palette=True, close_settings=True)
+        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+        state = self._n1_folder_state(active)
+        if state is None:
+            if notify_missing:
+                self.set_status(
+                    "Current screen has no folder shortcut — use Open project folder or Open workarea."
+                )
+            return
+        if state.target is None:
+            announce_no_target(self, state.name)
+        else:
+            open_chip_target(self, self._N1_FOLDER_CHIPS[active])
+        self._sync_top_menu()
+
     def on_top_menu_bar_folder_requested(self, event: TopMenuBar.FolderRequested) -> None:
         """
         Summary:
@@ -452,17 +471,38 @@ class NavigationMixin:
         Example:
             >>> # click on #n1_folder with the Flow Builder active
         """
-        self._toggle_top_menu_group(None)
-        self._close_palette_and_settings_overlays(close_palette=True, close_settings=True)
-        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
-        state = self._n1_folder_state(active)
-        if state is None:
-            return
-        if state.target is None:
-            announce_no_target(self, state.name)
-        else:
-            open_chip_target(self, self._N1_FOLDER_CHIPS[active])
-        self._sync_top_menu()
+        self._open_active_screen_folder(notify_missing=False)
+
+    def action_open_screen_folder(self) -> None:
+        """
+        Summary:
+            Keyboard/palette route for the active chip window's ``#n1_folder``
+            shortcut (inc-3 F-4): delegates to ``_open_active_screen_folder``
+            so Patch Editor, Checks, Check Editor, CRC Designer, Flow Builder,
+            and Flow Execution folder targets are reachable without a mouse.
+
+        Args:
+            None
+
+        Returns:
+            None
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``_open_active_screen_folder(notify_missing=True)``.
+
+        Dependencies:
+            Uses:
+                - _open_active_screen_folder
+            Used by:
+                - ``EXTRA_PALETTE_ENTRIES`` (``open_screen_folder``)
+
+        Example:
+            >>> # app.action_open_screen_folder()
+        """
+        self._open_active_screen_folder(notify_missing=True)
 
     def action_open_project_folder(self) -> None:
         """
