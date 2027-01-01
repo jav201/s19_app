@@ -2,10 +2,11 @@
 pass 1, LED .80).
 
 The requirements state their time bounds for the local machine (1 s). Shared
-CI runners are slower and noisier: Inc 7 and Inc 8a "< 1 s" nodes failed on
-Linux CI only. ``timing_bound`` keeps the requirement's number locally and
-doubles it when the ``CI`` environment variable is truthy, so a CI run checks
-the same order of magnitude without flaking on runner load.
+CI runners are slower and noisier: Inc 7 and Inc 8a "< 1 s" nodes and B103
+0.3 s idle-cue nodes failed on Linux CI under runner load > 3. ``timing_bound``
+keeps the requirement's number locally and scales it by ``CI_TIMING_FACTOR``
+when the ``CI`` environment variable is truthy, so a CI run checks the same
+order of magnitude without flaking on shared runner CPU spikes.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from typing import Callable, Union
 import pytest
 
 #: The factor a CI run applies to a requirement's local time bound.
-CI_TIMING_FACTOR = 2
+CI_TIMING_FACTOR = 3
 
 #: Wall-clock ceiling of a yielding shared wait, in seconds.
 WAIT_TIMEOUT_S = 60.0

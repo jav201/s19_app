@@ -266,10 +266,8 @@ def test_tc_b94_18_curated_set_and_engine_freeze(tmp_path: Path) -> None:
     # the arm skips instead of dying with exit 128 — exactly how
     # tests/test_engine_unchanged.py stays green on CI. Where ``main`` exists
     # (local runs, the post-merge gate) both assertions still bite, same run.
-    # ``s19_app/validation/rules.py`` is UNFROZEN for the Audit v2 validation
-    # batch (same convention as ``test_engine_unchanged.py``; re-freeze in a
-    # follow-up post-merge chore PR).
-    frozen_paths: list[str] = []
+    # Re-frozen post-PR #240 (Audit v2 merged to main).
+    frozen_paths: list[str] = ["s19_app/validation/rules.py"]
     if frozen_paths:
         try:
             completed = subprocess.run(

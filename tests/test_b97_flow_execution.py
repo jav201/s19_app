@@ -1554,23 +1554,29 @@ def test_tc_b97_64_burst_on_two_waiting_lanes_confirms_one(tmp_path: Path, monke
 
     RED by mutation: no dwell → the burst confirms 2; the dwell stamped when
     the record arrived (not after the attention paint) → 2.
+
+    Uses the D15 ``_fx_clock`` seam (same pattern as the restart test below)
+    so a loaded CI runner pausing > 0.5 s between the two ``c`` keystrokes of
+    ``pilot.press("c", "c")`` cannot expire lane 1's fresh dwell early.
     """
     confirms = ConfirmSpy(monkeypatch)
+    now = [100.0]
+    monkeypatch.setattr(fs, "_fx_clock", lambda: now[0])
 
     async def body(app, pilot, panel, project_dir):
         assert _c_bound(app), "c is bound on the app"
         # F3 (gate fold): the dwell base is stamped after the attention paint;
-        # wait for it, so the 0.6 s step measures the dwell, not the paint.
+        # wait for it before advancing the dwell clock past CONFIRM_DWELL_S.
         await poll(pilot, lambda: panel._attention is None or panel._attention_since is not None, 200)
-        await pilot.pause(0.6)
+        now[0] += 0.6
         await pilot.press("c", "c")
         await poll(pilot, lambda: not panel.query_one("#fx_run").disabled, 200)
         await settle(pilot, 6)
         after_burst = (list(confirms.posts), panel._lanes[1].paused_block, panel.query_one("#fx_confirm_1").has_class("fx-attention"))
-        # F3 (gate fold): the dwell base is stamped after the attention paint;
-        # wait for it, so the 0.6 s step measures the dwell, not the paint.
+        # Lane 1's dwell base is stamped at now[0] (100.6) after attention paint;
+        # advance clock past CONFIRM_DWELL_S and confirm lane 1.
         await poll(pilot, lambda: panel._attention is None or panel._attention_since is not None, 200)
-        await pilot.pause(0.6)
+        now[0] += 0.6
         await pilot.press("c")
         await poll(pilot, lambda: len(confirms.posts) == 2, 200)
         return after_burst, list(confirms.posts)
