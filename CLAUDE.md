@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project layout
 
-Single Python package `s19_app/` (distribution name `s19tool`) plus a `tests/` suite, with `examples/` carrying realistic S19/HEX/A2L/MAC fixtures used both as TUI inputs and parser-stress targets. One console entry point is exposed via `pyproject.toml`:
+Single Python package `s19_app/` (distribution name `s19tool`) plus a `tests/` suite, with `examples/` carrying realistic S19/HEX/A2L/MAC fixtures used both as TUI inputs and parser-stress targets. Two console entry points are exposed via `pyproject.toml`:
 
 - `s19tui` → `s19_app.tui:main` (Textual TUI)
+- `s19` → `s19_app.cli:main` (Headless CLI)
 
 Note: the active build config is `pyproject.toml`, and it is now the **only** one — the historical pre-PEP 621 `project.toml` duplicate was deleted in `1d2e9fe` (batch-89), so there is no longer a second copy to keep aligned. `setup.py` is a bare `setup()` shim that delegates entirely to `pyproject.toml`; it declares nothing. Two stale readers still probe for the removed file as a fallback (`s19_app/tui/workspace.py` `find_repo_root`, `tests/test_changes_schema.py` repo-root helper — both `pyproject.toml or project.toml`); the `or` branch is simply dead, so they are harmless, not broken.
 
@@ -36,7 +37,7 @@ python tests/generate_large_samples.py
 s19tui
 s19tui --load examples/case_00_public/prg.s19
 
-# CLI examples (module-only; no console script)
+# CLI examples (module invocation shown; also exposed via `s19`)
 python -m s19_app.cli info firmware.s19
 python -m s19_app.cli verify firmware.s19
 python -m s19_app.cli dump firmware.s19 --start 0x7AF0 --length 64

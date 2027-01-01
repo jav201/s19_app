@@ -196,6 +196,58 @@ def build_parser() -> argparse.ArgumentParser:
     save_parser = subparsers.add_parser("save", help="Export patched S19 file")
     _add_file_argument(save_parser)
     save_parser.add_argument("--output", type=str, required=True)
+
+    # diff (A2B binary firmware diff + optional MD/HTML report)
+    diff_parser = subparsers.add_parser(
+        "diff",
+        help="Compare two firmware images (S19/HEX) and optionally write MD/HTML diff reports",
+    )
+    diff_parser.add_argument("file_a", help="Path to baseline firmware image (A)")
+    diff_parser.add_argument("file_b", help="Path to candidate firmware image (B)")
+    diff_parser.add_argument("--a2l", default=None, help="Optional ASAM .a2l file for symbol annotation")
+    diff_parser.add_argument("--mac", default=None, help="Optional .mac file for symbol annotation")
+    diff_parser.add_argument("--out", default=None, help="Optional report file path (or stem/dir when --format both)")
+    diff_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Diff report format when --out is given (default: html)",
+    )
+    diff_parser.add_argument(
+        "--fail-on-diff",
+        action="store_true",
+        default=False,
+        help="Exit with code 2 when any byte differences exist between A and B",
+    )
+
+    # cdfx-export (CDFX parse + A2L reconciliation + Patch JSON v2.0 export)
+    cdfx_parser = subparsers.add_parser(
+        "cdfx-export",
+        help="Reconcile a .cdfx calibration file against A2L/firmware and export v2.0 Patch JSON",
+    )
+    cdfx_parser.add_argument("cdfx", help="Path to ASAM CDF 2.0/2.1 .cdfx file")
+    cdfx_parser.add_argument("--a2l", required=True, help="Path to ASAM MCD-2 MC .a2l file")
+    cdfx_parser.add_argument("--image", required=True, help="Path to baseline firmware image (.s19 / .hex)")
+    cdfx_parser.add_argument("--out", required=True, help="Output Patch JSON file path")
+    cdfx_parser.add_argument(
+        "--addressing",
+        choices=("symbol", "address"),
+        default="symbol",
+        help="Change entry addressing mode in exported Patch JSON (default: symbol)",
+    )
+    cdfx_parser.add_argument(
+        "--all-items",
+        action="store_true",
+        default=False,
+        help="Include unchanged items instead of exporting changed entries only",
+    )
+    cdfx_parser.add_argument(
+        "--strict-limits",
+        action="store_true",
+        default=False,
+        help="Reject export if any selected item carries A2L limit warnings",
+    )
     return parser
 
 
@@ -788,6 +840,14 @@ def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return _run_verify_command(args)
     if args.command == "audit":
         return _run_audit_command(args)
+    if args.command == "diff":
+        from .cli_workflows import run_diff_command
+
+        return run_diff_command(args, console=console)
+    if args.command == "cdfx-export":
+        from .cli_workflows import run_cdfx_export_command
+
+        return run_cdfx_export_command(args, console=console)
 
     s19 = _load_s19(args.file)
 

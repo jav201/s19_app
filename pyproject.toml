@@ -28,8 +28,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "s19tool"
-version = "1.0.0"
-description = "A CLI tool for visualizing and patching Motorola S19 files"
+version = "1.1.0"
+description = "Offline automotive ECU workbench (TUI & headless CLI) for S19/HEX, A2L/MAC validation, CDFX, calibration patching, diffs, and flows"
 authors = [
     { name = "José Javier Granados Hernández" }
 ]
@@ -101,6 +101,7 @@ evidence = [
 
 [project.scripts]
 s19tui = "s19_app.tui:main"
+s19 = "s19_app.cli:main"
 
 [project.entry-points."folio.plugins"]
 s19 = "s19_app.folio_plugin:create_plugin"
