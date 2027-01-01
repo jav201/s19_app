@@ -782,9 +782,29 @@ def _big8(path: Path) -> Path:
     return make_large_s19(path, num_ranges=2048, bytes_per_range=4096)
 
 
+@pytest.fixture(scope="module")
+def big8_and_twin_digest(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, tuple]:
+    """Generate ``big8.s19`` and compute its synchronous twin digest once per module."""
+    twin_base = tmp_path_factory.mktemp("b100_big8_twin")
+    twin_temp = W(twin_base) / WORKAREA_TEMP
+    twin_temp.mkdir(parents=True)
+    big8_src = _big8(twin_temp / "big8.s19")
+
+    async def twin(app, pilot, log):
+        app.load_selected_file(big8_src)
+        await settle_workers(pilot)
+        await wait(pilot, lambda: app.current_file is not None, "the twin load", 180)
+        return digest(app)
+
+    return big8_src, run(twin_base, twin)
+
+
 @pytest.mark.parametrize("surface", ["files_list", "load_dialog"])
 def test_tc_b100_53_workarea_data_pick_parses_on_the_file_load_worker(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, surface: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    big8_and_twin_digest: tuple[Path, tuple],
+    surface: str,
 ) -> None:
     """LLR-177.1k, LLR-177.1c (C12b-44): ``big8.s19`` (8 MiB of data) in the
     work area, picked from (a) the Workarea Files list and (b) the Load
@@ -796,10 +816,11 @@ def test_tc_b100_53_workarea_data_pick_parses_on_the_file_load_worker(
     Why: the pick parsed on the main thread for 2.38 s (12a P12a-3).
     Negative control (code read, base): ``_load_from_item`` →
     ``load_selected_file`` parses on the main thread → 0 ticks → RED."""
+    big8_src, twin_digest = big8_and_twin_digest
     base = tmp_path / "app"
     temp = W(base) / WORKAREA_TEMP
     temp.mkdir(parents=True)
-    _big8(temp / "big8.s19")
+    shutil.copyfile(big8_src, temp / "big8.s19")
     copies = Spy(monkeypatch, app_module.deps, "copy_into_workarea")
     window = {}
     holder = {}
@@ -827,21 +848,9 @@ def test_tc_b100_53_workarea_data_pick_parses_on_the_file_load_worker(
 
     main, picked = run(base, scenario)
     picked_threads = parses.threads()
-
-    async def twin(app, pilot, log):
-        app.load_selected_file(W(tmp_path / "twin") / WORKAREA_TEMP / "big8.s19")
-        await settle_workers(pilot)
-        await wait(pilot, lambda: app.current_file is not None, "the twin load", 180)
-        return digest(app)
-
-    temp2 = W(tmp_path / "twin") / WORKAREA_TEMP
-    temp2.mkdir(parents=True)
-    shutil.copyfile(temp / "big8.s19", temp2 / "big8.s19")
-    copies_before = len(copies.calls)
-    twin_digest = run(tmp_path / "twin", twin)
     assert picked_threads and main not in picked_threads, "the pick parsed on the main thread"
     assert window.get("end", 0) - window.get("start", 0) >= 10, window
-    assert copies_before == 0, f"the pick copied the file: {copies_before} copy_into_workarea calls"
+    assert len(copies.calls) == 0, f"the pick copied the file: {len(copies.calls)} copy_into_workarea calls"
     assert picked == twin_digest, (picked, twin_digest)
 
 
