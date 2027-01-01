@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, VerticalScroll
@@ -13,6 +13,9 @@ from ...json_highlight import JsonHighlightTextArea
 from .. import deps
 from ..shared import cap_json_lines
 from .shared import json_stamp_text
+
+if TYPE_CHECKING:
+    from ..shared import PatchDocumentView
 
 _ANSI_STRING_RE = re.compile(
     r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[\s\S]*?(?:\x1b\\|\x9c|\Z)"
