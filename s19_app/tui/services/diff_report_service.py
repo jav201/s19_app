@@ -3751,9 +3751,9 @@ def _html_hex_windows(
                     )
             mixed_kinds = len(distinct_kinds) > 1
 
-            def _run_chip_html(r: DiffRun) -> str:
+            def _run_chip_html(r: DiffRun, _mixed: bool = mixed_kinds) -> str:
                 r_tone = _HTML_KIND_TONE.get(r.kind, "neutral")
-                kind_part = f" · {_esc(_kind_label(r.kind))}" if mixed_kinds else ""
+                kind_part = f" · {_esc(_kind_label(r.kind))}" if _mixed else ""
                 return (
                     f'<span class="run-chip run-chip-{r_tone}">'
                     f"0x{r.start:08X}–0x{r.end:08X}"

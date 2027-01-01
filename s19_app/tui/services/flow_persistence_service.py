@@ -886,13 +886,13 @@ def _parse_a2b_entry(
         )
         return None
     bindings: Dict[str, A2BInputBinding] = {}
-    for field in ("image_a", "image_b"):
-        raw = entry.get(field)
+    for binding_field in ("image_a", "image_b"):
+        raw = entry.get(binding_field)
         if not isinstance(raw, dict) or set(raw) != {"source", "ref"}:
             findings.append(
                 _finding(
                     FLOW_BAD_FIELD,
-                    f"{label} (a2b) {field} must be an object of exactly "
+                    f"{label} (a2b) {binding_field} must be an object of exactly "
                     "{'source', 'ref'}",
                 )
             )
@@ -903,7 +903,7 @@ def _parse_a2b_entry(
             findings.append(
                 _finding(
                     FLOW_BAD_FIELD,
-                    f"{label} (a2b) {field} source {source!r} is not one of "
+                    f"{label} (a2b) {binding_field} source {source!r} is not one of "
                     f"{sorted((A2B_INPUT_FLOW, A2B_INPUT_FILE))}",
                 )
             )
@@ -912,7 +912,7 @@ def _parse_a2b_entry(
             findings.append(
                 _finding(
                     FLOW_BAD_FIELD,
-                    f"{label} (a2b) {field} ref is not a non-empty string",
+                    f"{label} (a2b) {binding_field} ref is not a non-empty string",
                 )
             )
             return None
@@ -921,7 +921,7 @@ def _parse_a2b_entry(
             findings.append(
                 _finding(
                     FLOW_UNSAFE_REF,
-                    f"{label} (a2b) {field}.ref {ref!r} carries a NUL "
+                    f"{label} (a2b) {binding_field}.ref {ref!r} carries a NUL "
                     "character - not a path",
                 )
             )
@@ -941,7 +941,7 @@ def _parse_a2b_entry(
                 findings.append(
                     _finding(
                         FLOW_UNSAFE_REF,
-                        f"{label} (a2b) {field}.ref {wire_ref!r} is not a "
+                        f"{label} (a2b) {binding_field}.ref {wire_ref!r} is not a "
                         "plain project-relative ref (a drive-relative or "
                         "traversal path) - refs resolve against the project "
                         "directory only",
@@ -949,11 +949,11 @@ def _parse_a2b_entry(
                 )
                 return None
             resolved = _resolve_manifest_entry(
-                project_root, ref, f"{label}.{field}.ref", findings
+                project_root, ref, f"{label}.{binding_field}.ref", findings
             )
             if resolved is None:
                 return None  # the guard appended its finding — binding rejected
-        bindings[field] = A2BInputBinding(source=source, ref=ref)
+        bindings[binding_field] = A2BInputBinding(source=source, ref=ref)
     block = A2BBlock(image_a=bindings["image_a"], image_b=bindings["image_b"])
     reasons = validate_a2b_bindings(block, upstream_blocks)
     if reasons:

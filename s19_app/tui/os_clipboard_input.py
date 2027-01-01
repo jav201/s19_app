@@ -329,6 +329,7 @@ def _read_via_powershell() -> Optional[str]:
                     "[Console]::Out.Write((Get-Clipboard -Raw))",
                 ],
                 cwd=_system_directory(),
+                check=False,
                 **kwargs,
             )
     except subprocess.TimeoutExpired as exc:
@@ -471,6 +472,7 @@ def _write_via_powershell(text: str) -> bool:
             result = subprocess.run(
                 [program, "-NonInteractive", *_POWERSHELL_WRITE_COMMAND],
                 cwd=_system_directory(),
+                check=False,
                 **kwargs,
             )
     except subprocess.TimeoutExpired:
@@ -596,6 +598,7 @@ def _run_linux_read(
                 capture_output=True,
                 timeout=_LINUX_READ_TIMEOUT_S,
                 shell=False,
+                check=False,
             )
     except subprocess.TimeoutExpired:
         logger.debug("_run_linux_read(%s) timed out after %ss", tool_name, _LINUX_READ_TIMEOUT_S)
@@ -676,6 +679,7 @@ def _run_linux_write(
                 stderr=subprocess.DEVNULL,
                 timeout=_LINUX_WRITE_TIMEOUT_S,
                 shell=False,
+                check=False,
             )
     except subprocess.TimeoutExpired:
         logger.debug("_run_linux_write(%s) timed out after %ss", tool_name, _LINUX_WRITE_TIMEOUT_S)
