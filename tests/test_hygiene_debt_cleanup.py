@@ -278,7 +278,13 @@ def test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean() -> None:
 
     if TUI_LINT.is_file():
         proc = subprocess.run(
-            [sys.executable, str(TUI_LINT), "--strict", str(REPO_ROOT / "s19_app/tui/app/core.py")],
+            [
+                sys.executable,
+                str(TUI_LINT),
+                "--strict",
+                str(REPO_ROOT / "s19_app/tui/app/core.py"),
+                str(REPO_ROOT / "s19_app/tui/styles.tcss"),
+            ],
             capture_output=True,
             text=True,
             check=False,
@@ -498,6 +504,7 @@ def test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces() -> None:
             str(REPO_ROOT / "s19_app/tui/app/core.py"),
             str(REPO_ROOT / "s19_app/tui/screens_directionb/patch_editor/sheet.py"),
             str(REPO_ROOT / "s19_app/tui/screens_directionb/memory_map.py"),
+            str(REPO_ROOT / "s19_app/tui/styles.tcss"),
         ]
         proc = subprocess.run(
             [sys.executable, str(TUI_LINT), "--strict", *target_files],
