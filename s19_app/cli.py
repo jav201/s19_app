@@ -336,6 +336,44 @@ def _load_s19(path: str) -> S19File:
     return S19File(path)
 
 
+def _load_firmware_mem_map(file_path: str) -> dict[int, int]:
+    """
+    Summary:
+        Load an S19 or Intel HEX firmware file into a sparse address-to-byte map.
+
+    Args:
+        file_path (str): Path to the candidate S19 or Intel HEX firmware image.
+
+    Returns:
+        dict[int, int]: Mapping of mapped byte addresses to integer byte values.
+
+    Raises:
+        OSError: If the file is missing, non-regular, or unreadable.
+        ValueError: If firmware record parsing fails.
+
+    Data Flow:
+        - Delegate regular-file validation and format sniffing to ``_load_firmware_for_verify``.
+        - Return ``dict(firmware.memory)`` for Intel HEX or ``build_mem_map_s19(firmware)`` for S19.
+
+    Dependencies:
+        Uses:
+            - ``_load_firmware_for_verify``
+            - ``build_mem_map_s19``
+        Used by:
+            - ``s19_app.cli_workflows._load_firmware_mem_map``
+
+    Example:
+        >>> callable(_load_firmware_mem_map)
+        True
+    """
+    from .render.hexview import build_mem_map_s19
+
+    firmware = _load_firmware_for_verify(file_path)
+    if isinstance(firmware, IntelHexFile):
+        return dict(firmware.memory)
+    return build_mem_map_s19(firmware)
+
+
 def _load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]:
     """
     Summary:

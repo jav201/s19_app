@@ -12,8 +12,6 @@ from rich.console import Console
 from rich.text import Text
 
 from .core import sanitize_diagnostic_text
-from .hexfile import IntelHexFile
-from .render.hexview import build_mem_map_s19
 from .tui.a2l import parse_a2l_file
 from .tui.mac import parse_mac_file
 from .tui.services.artifact_diff_report_service import (
@@ -153,13 +151,12 @@ def _load_firmware_mem_map(path_str: str) -> Dict[int, int]:
         ValueError: If firmware record parsing fails critically.
 
     Data Flow:
-        - Reuse ``s19_app.cli._load_firmware_for_verify`` for regular-file checks and sniffing.
-        - Extract ``IntelHexFile.memory`` or build ``build_mem_map_s19`` for ``S19File``.
+        - Delegate to ``s19_app.cli._load_firmware_mem_map`` so regular-file sniffing
+          and ``s19_app.render.hexview`` ownership remain centralized in ``cli``.
 
     Dependencies:
         Uses:
-            - ``s19_app.cli._load_firmware_for_verify``
-            - ``build_mem_map_s19``
+            - ``s19_app.cli._load_firmware_mem_map``
         Used by:
             - ``run_diff_command``
             - ``run_cdfx_export_command``
@@ -168,12 +165,9 @@ def _load_firmware_mem_map(path_str: str) -> Dict[int, int]:
         >>> isinstance(_load_firmware_mem_map, object)
         True
     """
-    from .cli import _load_firmware_for_verify
+    from .cli import _load_firmware_mem_map as cli_load_mem_map
 
-    firmware = _load_firmware_for_verify(path_str)
-    if isinstance(firmware, IntelHexFile):
-        return dict(firmware.memory)
-    return build_mem_map_s19(firmware)
+    return cli_load_mem_map(path_str)
 
 
 def _load_optional_a2l(path_str: Optional[str]) -> Optional[dict]:
