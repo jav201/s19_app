@@ -192,6 +192,7 @@ def test_tc_b97_25_funnel_notice_in_english(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------- #
 
 FLOW_SCREENS = "s19_app/tui/flow_screens.py"
+FLOW_EXECUTION_PANEL = "s19_app/tui/flow_execution_panel.py"
 FROZEN_MODULE = [value for scope, value in ES_48_9C7BEAF if scope == "module:235"]
 
 
@@ -783,7 +784,7 @@ def test_tc_b97_25_panel_constants_carry_no_spanish() -> None:
     reverted (``· re-run tras confirmar paso externo``).
     """
     assert len(FROZEN_PANEL) == 9
-    constants = string_constants((REPO_ROOT / FLOW_SCREENS).read_text(encoding="utf-8"), "FlowExecutionPanel")
+    constants = string_constants((REPO_ROOT / FLOW_EXECUTION_PANEL).read_text(encoding="utf-8"), "FlowExecutionPanel")
     assert [v for v in FROZEN_PANEL if v in constants] == []
     assert _spanish(constants) == [], _spanish(constants)
     try:
@@ -2020,12 +2021,13 @@ def test_tc_b97_56_every_flow_button_is_a_space_chip() -> None:
     """
     import ast
 
-    tree = ast.parse((REPO_ROOT / FLOW_SCREENS).read_text(encoding="utf-8"))
-    calls = [
-        node.lineno for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "Button"
-    ]
-    assert calls == [], f"Button( constructors at lines {calls}"
+    for rel in (FLOW_SCREENS, FLOW_EXECUTION_PANEL):
+        tree = ast.parse((REPO_ROOT / rel).read_text(encoding="utf-8"))
+        calls = [
+            node.lineno for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "Button"
+        ]
+        assert calls == [], f"Button( constructors in {rel} at lines {calls}"
     chip = getattr(fs, "FlowChip", None)
     assert chip is not None and any(b.key == "space" and b.action == "press" for b in chip.BINDINGS)
 
