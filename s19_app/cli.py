@@ -196,6 +196,131 @@ def build_parser() -> argparse.ArgumentParser:
     save_parser = subparsers.add_parser("save", help="Export patched S19 file")
     _add_file_argument(save_parser)
     save_parser.add_argument("--output", type=str, required=True)
+
+    # diff (A2B binary firmware diff + optional MD/HTML report)
+    diff_parser = subparsers.add_parser(
+        "diff",
+        help="Compare two firmware images (S19/HEX) and optionally write MD/HTML diff reports",
+    )
+    diff_parser.add_argument("file_a", help="Path to baseline firmware image (A)")
+    diff_parser.add_argument("file_b", help="Path to candidate firmware image (B)")
+    diff_parser.add_argument("--a2l", default=None, help="Optional ASAM .a2l file for symbol annotation")
+    diff_parser.add_argument("--mac", default=None, help="Optional .mac file for symbol annotation")
+    diff_parser.add_argument("--out", default=None, help="Optional report file path (or stem/dir when --format both)")
+    diff_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Diff report format when --out is given (default: html)",
+    )
+    diff_parser.add_argument(
+        "--fail-on-diff",
+        action="store_true",
+        default=False,
+        help="Exit with code 2 when any byte differences exist between A and B",
+    )
+
+    # cdfx-export (CDFX parse + A2L reconciliation + Patch JSON v2.0 export)
+    cdfx_parser = subparsers.add_parser(
+        "cdfx-export",
+        help="Reconcile a .cdfx calibration file against A2L/firmware and export v2.0 Patch JSON",
+    )
+    cdfx_parser.add_argument("cdfx", help="Path to ASAM CDF 2.0/2.1 .cdfx file")
+    cdfx_parser.add_argument("--a2l", required=True, help="Path to ASAM MCD-2 MC .a2l file")
+    cdfx_parser.add_argument("--image", required=True, help="Path to baseline firmware image (.s19 / .hex)")
+    cdfx_parser.add_argument("--out", required=True, help="Output Patch JSON file path")
+    cdfx_parser.add_argument(
+        "--addressing",
+        choices=("symbol", "address"),
+        default="symbol",
+        help="Change entry addressing mode in exported Patch JSON (default: symbol)",
+    )
+    cdfx_parser.add_argument(
+        "--all-items",
+        action="store_true",
+        default=False,
+        help="Include unchanged items instead of exporting changed entries only",
+    )
+    cdfx_parser.add_argument(
+        "--strict-limits",
+        action="store_true",
+        default=False,
+        help="Reject export if any selected item carries A2L limit warnings",
+    )
+
+    # flow-run (headless saved Flow execution + optional MD/HTML flow report)
+    flow_parser = subparsers.add_parser(
+        "flow-run",
+        help="Execute a saved flows/<name>.json workflow headlessly inside a project directory",
+    )
+    flow_parser.add_argument("flow", help="Path to saved flow JSON file")
+    flow_parser.add_argument(
+        "--project-dir",
+        required=True,
+        help="Project workarea directory resolving flow block references and outputs",
+    )
+    flow_parser.add_argument("--a2l", default=None, help="Optional project .a2l file")
+    flow_parser.add_argument("--mac", default=None, help="Optional project .mac file")
+    flow_parser.add_argument("--report", default=None, help="Optional output report path (or stem/dir)")
+    flow_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Flow report format when --report is given (default: html)",
+    )
+    flow_parser.add_argument(
+        "--strict",
+        action="store_true",
+        default=False,
+        help="Exit with code 3 if the flow completes with advisory issues",
+    )
+
+    # compare-cal (Full Calibration Set Compare: S19/HEX + A2L [+ MAC])
+    cal_parser = subparsers.add_parser(
+        "compare-cal",
+        help="Compare two full calibration sets (firmware + A2L [+ MAC]) and optionally export deltas",
+    )
+    cal_parser.add_argument("--a-image", required=True, help="Set A firmware image (.s19 / .hex)")
+    cal_parser.add_argument("--a-a2l", required=True, help="Set A ASAM .a2l file")
+    cal_parser.add_argument("--a-mac", default=None, help="Optional Set A .mac file")
+    cal_parser.add_argument("--a-label", default="", help="Optional Set A label")
+    cal_parser.add_argument("--b-image", required=True, help="Set B firmware image (.s19 / .hex)")
+    cal_parser.add_argument("--b-a2l", required=True, help="Set B ASAM .a2l file")
+    cal_parser.add_argument("--b-mac", default=None, help="Optional Set B .mac file")
+    cal_parser.add_argument("--b-label", default="", help="Optional Set B label")
+    cal_parser.add_argument("--out", default=None, help="Optional report output path (or stem/dir)")
+    cal_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("md", "html", "both"),
+        default="html",
+        help="Calibration report format when --out is given (default: html)",
+    )
+    cal_parser.add_argument(
+        "--export-patch",
+        default=None,
+        help="Optional v2.0 Patch JSON output path for changed calibration symbols",
+    )
+    cal_parser.add_argument(
+        "--direction",
+        choices=("a_to_b", "b_to_a"),
+        default="a_to_b",
+        help="Patch export direction (default: a_to_b)",
+    )
+    cal_parser.add_argument(
+        "--addressing",
+        choices=("symbol", "address"),
+        default="symbol",
+        help="Exported Patch JSON addressing mode (default: symbol)",
+    )
+    cal_parser.add_argument(
+        "--fail-on-diff",
+        action="store_true",
+        default=False,
+        help="Exit with code 2 when any calibration symbol or binary byte differs",
+    )
     return parser
 
 
@@ -209,6 +334,44 @@ def _write_s19(path: str, s19: S19File) -> None:
 
 def _load_s19(path: str) -> S19File:
     return S19File(path)
+
+
+def _load_firmware_mem_map(file_path: str) -> dict[int, int]:
+    """
+    Summary:
+        Load an S19 or Intel HEX firmware file into a sparse address-to-byte map.
+
+    Args:
+        file_path (str): Path to the candidate S19 or Intel HEX firmware image.
+
+    Returns:
+        dict[int, int]: Mapping of mapped byte addresses to integer byte values.
+
+    Raises:
+        OSError: If the file is missing, non-regular, or unreadable.
+        ValueError: If firmware record parsing fails.
+
+    Data Flow:
+        - Delegate regular-file validation and format sniffing to ``_load_firmware_for_verify``.
+        - Return ``dict(firmware.memory)`` for Intel HEX or ``build_mem_map_s19(firmware)`` for S19.
+
+    Dependencies:
+        Uses:
+            - ``_load_firmware_for_verify``
+            - ``build_mem_map_s19``
+        Used by:
+            - ``s19_app.cli_workflows._load_firmware_mem_map``
+
+    Example:
+        >>> callable(_load_firmware_mem_map)
+        True
+    """
+    from .render.hexview import build_mem_map_s19
+
+    firmware = _load_firmware_for_verify(file_path)
+    if isinstance(firmware, IntelHexFile):
+        return dict(firmware.memory)
+    return build_mem_map_s19(firmware)
 
 
 def _load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]:
@@ -788,6 +951,22 @@ def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return _run_verify_command(args)
     if args.command == "audit":
         return _run_audit_command(args)
+    if args.command == "diff":
+        from .cli_workflows import run_diff_command
+
+        return run_diff_command(args, console=console)
+    if args.command == "cdfx-export":
+        from .cli_workflows import run_cdfx_export_command
+
+        return run_cdfx_export_command(args, console=console)
+    if args.command == "flow-run":
+        from .cli_workflows import run_flow_command
+
+        return run_flow_command(args, console=console)
+    if args.command == "compare-cal":
+        from .cli_workflows import run_compare_cal_command
+
+        return run_compare_cal_command(args, console=console)
 
     s19 = _load_s19(args.file)
 

@@ -2,6 +2,22 @@
 
 Changes that alter what s19_app computes or writes, newest release first.
 
+## 1.1.0
+
+### Headless CLI parity (`s19`)
+
+- Added the `s19` console entry point alongside `s19tui` (`pyproject.toml` `[project.scripts]`).
+- Added four headless workflow subcommands (`s19_app/cli_workflows.py`) without Textual runtime dependencies:
+  - `diff`: compare two S19/Intel HEX firmware images with optional A2L/MAC symbol annotation, MD/HTML reports, and `--fail-on-diff` (exit `2`).
+  - `cdfx-export`: parse ASAM CDF 2.0/2.1 `.cdfx` files, reconcile against A2L/firmware, and export validated v2.0 Patch JSON.
+  - `flow-run`: load and execute saved flow JSON workflows inside a project workarea with optional MD/HTML flow reports and `--strict` gating.
+  - `compare-cal`: compare two full calibration sets (`image + A2L [+ MAC]`), emit MD/HTML reports, and export deltas as v2.0 Patch JSON.
+
+### Hardening, UX, and CI quality
+
+- Detached POSIX file-manager child processes (`start_new_session=True`), guarded missing home/variant directories against `OSError`, added finite-pair `max |Δ|` guards in Patch Editor 2D view, reused `O(1)` staged deltas in `BenchState`, and added the `"Open screen folder"` command.
+- Added `[tool.ruff]` high-signal lint configuration and `.github/workflows/quality-fast.yml` running `ruff-lint` and `python-312-smoke`, narrowed `.github/workflows/clipboard-windows.yml` path triggers, and eliminated quadratic AST and fixture bottlenecks in test suites.
+
 ## 1.0.0
 
 ### CRC: init is taken as written when reverse is true

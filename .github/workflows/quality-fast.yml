@@ -68,6 +68,7 @@ jobs:
         run: |
           pytest -q -m "not slow and not serial_timing" \
             tests/test_cli.py \
+            tests/test_cli_workflows.py \
             tests/test_compare_engine.py \
             tests/test_compare_service.py \
             tests/test_core_srecord_validation.py \

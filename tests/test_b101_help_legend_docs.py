@@ -1610,9 +1610,13 @@ def _release() -> str:
     text = _doc("CHANGELOG.md")
     headings = [m for m in re.finditer(r"(?m)^## .*$", text)]
     assert headings, "CHANGELOG.md has no `## ` section"
-    assert headings[0].group(0).strip() == "## 1.0.0", headings[0].group(0)
-    end = headings[1].start() if len(headings) > 1 else len(text)
-    return text[headings[0].start():end]
+    idx = next(
+        (i for i, m in enumerate(headings) if m.group(0).strip() == "## 1.0.0"),
+        None,
+    )
+    assert idx is not None, [m.group(0).strip() for m in headings]
+    end = headings[idx + 1].start() if idx + 1 < len(headings) else len(text)
+    return text[headings[idx].start():end]
 
 
 def _subsection(release: str, name: str) -> str:

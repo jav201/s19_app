@@ -6009,9 +6009,12 @@ def test_tc028_no_new_processing_module_added_outside_view_layer() -> None:
     # for this one module too; the guard still flags any OTHER unexpected
     # root module. (Both lanes carried this entry — the RC-1 rebase
     # resolution and inc-003d's official census — deduped to one.)
+    # v1.1.0 (`s19` CLI): ``cli_workflows.py`` houses headless workflow command
+    # runners alongside ``cli.py`` at the package root, outside ``s19_app/tui/``.
     engine_root_modules = {
         "__init__.py",
         "cli.py",
+        "cli_workflows.py",
         "core.py",
         "hexfile.py",
         "range_index.py",
@@ -6439,9 +6442,12 @@ def test_tc028_no_new_processing_module_added_outside_view_layer_inc10() -> None
     # reason; the guard still flags any OTHER unexpected root module. (Both
     # lanes carried this entry — the RC-1 rebase resolution and inc-003d's
     # official census — deduped to one.)
+    # v1.1.0 (`s19` CLI): ``cli_workflows.py`` houses headless workflow command
+    # runners alongside ``cli.py`` at the package root, outside ``s19_app/tui/``.
     engine_root_modules = {
         "__init__.py",
         "cli.py",
+        "cli_workflows.py",
         "core.py",
         "hexfile.py",
         "range_index.py",
